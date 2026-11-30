@@ -1,7 +1,11 @@
 // src/routes/adminRoutes.tsx
 import type { RouteObject } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { AdminLayout, type AdminPermissions } from '../components/layout';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { MyPropertiesPage } from '../pages/admin/MyPropertiesPage';
+import TenantsPage from '../pages/admin/TenantsPage';
+import TenantDetailsPage from '../pages/admin/TenantDetailsPage';
 
 // Temporary mock permissions (baad mein Auth Context se aayega)
 const mockAdminPermissions: AdminPermissions = {
@@ -22,11 +26,15 @@ export const adminRoutes: RouteObject[] = [
             />
         ),
         children: [
-            { index: true, element:<AdminDashboardPage/> },
-            { path: 'inventory', element: <div className="p-4">Properties &amp; Beds</div> },
-            { path: 'tenants', element: <div className="p-4">Tenants &amp; Leads</div> },
+            { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+            { path: 'dashboard', element: <AdminDashboardPage /> },
+            { path: 'properties', element: <MyPropertiesPage /> },
+            { path: 'tenants', element: <TenantsPage/>},
+            { path: 'tenants/:id', element: <TenantDetailsPage/>},
+            { path: 'leads', element: <div className="p-4">Visit Leads Page</div> },
             { path: 'invoices', element: <div className="p-4">Invoices &amp; Billing</div> },
-            { path: 'tickets', element: <div className="p-4">Support Tickets</div> },
+            { path: 'tickets', element: <div className="p-4">Tenant Tickets</div> },
+            { path: 'support', element: <div className="p-4">Super Admin Support</div> },
         ],
     },
 ];

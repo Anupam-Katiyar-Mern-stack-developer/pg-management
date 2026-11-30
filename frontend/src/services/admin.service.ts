@@ -2,6 +2,23 @@
 // Real API connect karne par uncomment kar lena:
 // import { api } from './api';
 
+export interface TenantDocument {
+    id: string;
+    docType: 'AADHAAR' | 'PAN' | 'VOTER_ID' | 'OTHER';
+    fileName: string;
+    fileUrl: string;
+    fileType: string; 
+    documents?: TenantDocument[];// image/png, application/pdf, etc.
+}
+export interface AdminRoomItem {
+    id: string;
+    roomNumber: string;
+    sharingType: 'Single' | 'Double' | 'Triple';
+    totalBeds: number;
+    vacantBeds: number;
+    monthlyRent: number;
+    depositAmount: number;
+}
 
 export interface AdminPGItem {
     id: string;
@@ -13,6 +30,8 @@ export interface AdminPGItem {
     totalRooms: number;
     vacantBeds: number;
     isApproved: boolean;
+    imageUrl?: string;
+    rooms: AdminRoomItem[];
 }
 
 export interface AdminTenantItem {
@@ -54,9 +73,31 @@ const MOCK_ADMIN_DATA: AdminDashboardData = {
             city: 'Noida',
             gender: 'Co-living',
             startingRent: 8500,
-            totalRooms: 18,
-            vacantBeds: 5,
+            totalRooms: 2,
+            vacantBeds: 3,
             isApproved: true,
+            imageUrl:
+                'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80',
+            rooms: [
+                {
+                    id: 'rm-101',
+                    roomNumber: '101',
+                    sharingType: 'Double',
+                    totalBeds: 2,
+                    vacantBeds: 1,
+                    monthlyRent: 8500,
+                    depositAmount: 8500,
+                },
+                {
+                    id: 'rm-204',
+                    roomNumber: '204',
+                    sharingType: 'Triple',
+                    totalBeds: 3,
+                    vacantBeds: 2,
+                    monthlyRent: 7000,
+                    depositAmount: 7000,
+                },
+            ],
         },
     ],
     tenants: [
