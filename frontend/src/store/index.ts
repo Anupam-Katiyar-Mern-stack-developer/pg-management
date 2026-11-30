@@ -4,7 +4,7 @@ import homeReducer from './slices/home.slice';
 import tenantReducer from './slices/tenantSlice';
 import superAdminReducer from './slices/superAdminSlice';
 import adminReducer from './slices/adminSlice';
-
+import adminLeadsReducer from './slices/admin/adminLeadsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +12,7 @@ export const store = configureStore({
     tenant: tenantReducer,
     superAdmin: superAdminReducer,
     admin: adminReducer,
+    adminLeads: adminLeadsReducer,
   },
 });
 
