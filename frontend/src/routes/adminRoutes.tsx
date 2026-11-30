@@ -10,6 +10,7 @@ import { VisitLeadsPage } from '../pages/admin/VisitLeadsPage';
 import { LeadDetailsPage } from '../pages/admin/LeadDetailsPage';
 import { AdminInvoicesPage } from '../pages/admin/AdminInvoicesPage';
 import { AdminTenantTicketsPage } from '../pages/admin/AdminTenantTicketsPage';
+import { ContactSuperAdminPage } from '../pages/admin/ContactSuperAdminPage';
 
 // Temporary mock permissions (baad mein Auth Context se aayega)
 const mockAdminPermissions: AdminPermissions = {
@@ -39,7 +40,7 @@ export const adminRoutes: RouteObject[] = [
             { path: 'leads/:id', element: <LeadDetailsPage/>},
             { path: 'invoices', element:  <AdminInvoicesPage/>},
             { path: 'tickets', element: <AdminTenantTicketsPage/> },
-            { path: 'support', element: <div className="p-4">Super Admin Support</div> },
+            { path: 'support', element: <ContactSuperAdminPage/> },
         ],
     },
 ];

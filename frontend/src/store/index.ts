@@ -7,6 +7,7 @@ import adminReducer from './slices/adminSlice';
 import adminLeadsReducer from './slices/admin/adminLeadsSlice';
 import adminInvoicesReducer from './slices/admin/adminInvoicesSlice';
 import adminTicketsReducer from './slices/admin/adminTicketsSlice';
+import adminSupportReducer from './slices/admin/adminSupportSlice';
 
 
 export const store = configureStore({
@@ -18,6 +19,7 @@ export const store = configureStore({
     adminLeads: adminLeadsReducer,
     adminInvoices: adminInvoicesReducer,
     adminTickets: adminTicketsReducer,
+    adminSupport: adminSupportReducer,
   },
 });
 
