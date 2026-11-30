@@ -51,6 +51,7 @@ interface AdminLayoutProps {
 const MENU_BY_ROLE: Record<AdminRole, SidebarItem[]> = {
     ADMIN: [
         
+        { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
         { label: 'My PGs & Rooms', to: '/admin/properties', icon: BedDouble },
         { label: 'Tenants', to: '/admin/tenants', icon: Users },
         { label: 'Visit Leads', to: '/admin/leads', icon: UserPlus },
@@ -70,6 +71,7 @@ const MENU_BY_ROLE: Record<AdminRole, SidebarItem[]> = {
     ],
     SUPER_ADMIN: [
         
+        { label: 'Dashboard', to: '/super-admin/dashboard', icon: LayoutDashboard },
         { label: 'Manage PG Admins', to: '/super-admin/admins', icon: UserPlus },
         { label: 'All Hostels & PGs', to: '/super-admin/properties', icon: Building2 },
         { label: 'All Tenants', to: '/super-admin/tenants', icon: Users },

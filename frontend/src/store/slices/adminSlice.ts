@@ -44,6 +44,22 @@ const adminSlice = createSlice({
         deleteAdminProperty: (state, action: PayloadAction<string>) => {
             state.properties = state.properties.filter((p) => p.id !== action.payload);
         },
+
+        addRoomToProperty: (
+            state,
+            action: PayloadAction<{ propertyId: string; room: any }> // 'any' ki jagah apna Room type laga sakte hain
+        ) => {
+            const property = state.properties.find((p) => p.id === action.payload.propertyId);
+            if (property) {
+                if (!property.rooms) {
+                    property.rooms = [];
+                }
+                property.rooms.push({
+                    ...action.payload.room,
+                    id: `room-${Date.now()}`,
+                });
+            }
+        },
         // Tenant CRUD
         addAdminTenant: (state, action: PayloadAction<Omit<AdminTenantItem, 'id' | 'loginId'>>) => {
             const randomNum = Math.floor(1000 + Math.random() * 9000);
@@ -72,6 +88,15 @@ const adminSlice = createSlice({
                 createdAt: new Date().toISOString().split('T')[0],
             });
         },
+        deleteRoomFromProperty: (
+            state,
+            action: PayloadAction<{ propertyId: string; roomId: string }>
+        ) => {
+            const property = state.properties.find((p) => p.id === action.payload.propertyId);
+            if (property && property.rooms) {
+                property.rooms = property.rooms.filter((r: any) => r.id !== action.payload.roomId);
+            }
+        },
     },
     extraReducers: (builder) => {
         builder
@@ -93,6 +118,8 @@ const adminSlice = createSlice({
 export const {
     addAdminProperty,
     deleteAdminProperty,
+    addRoomToProperty,
+    deleteRoomFromProperty,
     addAdminTenant,
     updateAdminTenant,
     deleteAdminTenant,
