@@ -1,28 +1,33 @@
+// src/types/auth.types.ts
 export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'TENANT';
 
-export type PermissionKey =
-    | 'can_use_invoicing'
-    | 'can_use_ticketing'
-    | 'can_use_online_payment';
+export interface AdminPermissions {
+    allowed_pg_count: number;
+    can_use_invoicing: boolean;
+    can_use_ticketing: boolean;
+    can_use_online_payment: boolean;
+}
 
- 
-    export interface AdminPermissions {
-        allowed_pg_count:number;
-        can_use_ticketing:number;
-        can_use_online_payment:boolean;
-    }
+export interface DbUserRow {
+    id: number;
+    login_id: string | null;
+    name: string;
+    email: string;
+    phone: string | null;
+    password_hash: string;
+    role: UserRole;
+    is_active: boolean;
+    is_blocked: boolean;
+}
 
-    export interface JwtPayload {
-        id:string;
-        email:string;
-        role:UserRole;
-    }
+export interface RegisterAdminBody {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+}
 
-   declare global {
-  namespace Express {
-    interface Request {
-      user?: JwtPayload;
-      permissions?: AdminPermissions;
-    }
-  }
-} 
+export interface LoginBody {
+    email: string;
+    password: string;
+}
