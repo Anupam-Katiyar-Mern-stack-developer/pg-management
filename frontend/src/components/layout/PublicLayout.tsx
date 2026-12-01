@@ -11,7 +11,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
     { label: 'Explore PGs', to: '/search' },
-    { label: 'List Your PG', to: '/list-property' },
+    
 ];
 
 export const PublicLayout: React.FC = () => {
