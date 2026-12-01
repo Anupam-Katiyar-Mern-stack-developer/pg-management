@@ -51,3 +51,48 @@ export const useAuth = () => {
   }
   return context;
 };
+
+// src/context/AuthContext.tsx (ye type aur function add karo)
+
+export interface RegisterAdminPayload {
+  name: string;
+  email: string;
+  phone: string;
+  pgName: string;
+  city: string;
+  password: string;
+}
+
+// AuthContextType interface ke andar ye line add karo:
+// registerAdmin: (payload: RegisterAdminPayload) => Promise<void>;
+
+// AuthProvider component ke andar ye function add karo:
+const registerAdmin = async (payload: RegisterAdminPayload): Promise<void> => {
+  // Real API connect hone par:
+  // const { data } = await api.post('/auth/register-admin', payload);
+  // setUser(data.user);
+  // localStorage.setItem('stayflow_token', data.token);
+
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const newAdminUser = {
+        id: `adm-${Date.now()}`,
+        name: payload.name,
+        email: payload.email,
+        role: 'ADMIN' as const,
+        permissions: {
+          allowed_pg_count: 1,
+          can_use_invoicing: true,
+          can_use_ticketing: true,
+          can_use_online_payment: false,
+        },
+      };
+
+      setUser(newAdminUser);
+      localStorage.setItem('stayflow_user', JSON.stringify(newAdminUser));
+      resolve();
+    }, 400);
+  });
+};
+
+// Aur <AuthContext.Provider value={{ user, isAuthenticated, login, logout, registerAdmin }}> mein pass kar do.
