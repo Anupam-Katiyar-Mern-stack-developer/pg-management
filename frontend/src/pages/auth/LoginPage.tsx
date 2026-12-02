@@ -43,8 +43,10 @@ export const LoginPage: React.FC = () => {
             setLoading(true);
 
             // AuthContext ke through login API call
-            const user = await login(email.trim(), password);
-
+            const user = await login({
+                email: email.trim(),
+                password: password,
+            });
             // User ke role ke according dashboard open
             navigate(ROLE_REDIRECT[user.role], {
                 replace: true,
@@ -123,7 +125,7 @@ export const LoginPage: React.FC = () => {
                     <p className="text-xs font-medium text-slate-400 text-center uppercase tracking-wider mb-3">
                         Quick Demo Access
                     </p>
-                  
+
                 </div>
             </Card>
 

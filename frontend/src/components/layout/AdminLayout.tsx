@@ -1,6 +1,6 @@
 // src/components/layout/AdminLayout.tsx
 import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
     Building2,
     LayoutDashboard,
@@ -17,16 +17,15 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '../common';
+import { useAuth } from '../../context/AuthContext';
 
 type AdminRole = 'ADMIN' | 'SUPER_ADMIN';
 
-// Sirf boolean feature flags jinke base par menu lock/unlock hoga
 export type PermissionKey =
     | 'can_use_invoicing'
     | 'can_use_ticketing'
     | 'can_use_online_payment';
 
-// DB ke admin_permissions table ka exact frontend mirror
 export interface AdminPermissions {
     allowed_pg_count: number;
     can_use_invoicing: boolean;
@@ -38,7 +37,7 @@ interface SidebarItem {
     label: string;
     to: string;
     icon: LucideIcon;
-    requiredPermission?: PermissionKey; // Optional: agar nahi diya toh har Admin ko dikhega
+    requiredPermission?: PermissionKey;
 }
 
 interface AdminLayoutProps {
@@ -48,9 +47,15 @@ interface AdminLayoutProps {
     onLogout?: () => void;
 }
 
+const DEFAULT_PERMISSIONS: AdminPermissions = {
+    allowed_pg_count: 2,
+    can_use_invoicing: true,
+    can_use_ticketing: true,
+    can_use_online_payment: false,
+};
+
 const MENU_BY_ROLE: Record<AdminRole, SidebarItem[]> = {
     ADMIN: [
-        
         { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
         { label: 'My PGs & Rooms', to: '/admin/properties', icon: BedDouble },
         { label: 'Tenants', to: '/admin/tenants', icon: Users },
@@ -70,7 +75,6 @@ const MENU_BY_ROLE: Record<AdminRole, SidebarItem[]> = {
         { label: 'Super Admin Support', to: '/admin/support', icon: Headphones },
     ],
     SUPER_ADMIN: [
-        
         { label: 'Dashboard', to: '/super-admin/dashboard', icon: LayoutDashboard },
         { label: 'Manage PG Admins', to: '/super-admin/admins', icon: UserPlus },
         { label: 'All Hostels & PGs', to: '/super-admin/properties', icon: Building2 },
@@ -81,24 +85,39 @@ const MENU_BY_ROLE: Record<AdminRole, SidebarItem[]> = {
 };
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({
-    role = 'ADMIN',
-    userName = 'PG Owner',
+    role,
+    userName,
     permissions,
     onLogout,
 }) => {
     const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
 
-    // Sirf wahi menu items dikhao jinka access Super Admin ne diya hai
-    const visibleMenuItems = MENU_BY_ROLE[role].filter((item) => {
-        if (role === 'SUPER_ADMIN' || !item.requiredPermission) {
+    const userRoleUpper = user?.role?.toUpperCase();
+    const activeRole: AdminRole =
+        role ?? (userRoleUpper === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN');
+    const activeUserName = userName ?? user?.name ?? 'PG Owner';
+    const activePermissions = permissions ?? user?.permissions ?? DEFAULT_PERMISSIONS;
+
+    const handleLogout = () => {
+        if (onLogout) {
+            onLogout();
+            return;
+        }
+        logout();
+        navigate('/login', { replace: true });
+    };
+
+    const visibleMenuItems = MENU_BY_ROLE[activeRole].filter((item) => {
+        if (activeRole === 'SUPER_ADMIN' || !item.requiredPermission) {
             return true;
         }
-        return Boolean(permissions?.[item.requiredPermission]);
+        return Boolean(activePermissions[item.requiredPermission]);
     });
 
     return (
         <div className="h-screen overflow-hidden flex bg-slate-50 text-slate-800">
-            {/* Mobile Overlay */}
             {sidebarOpen && (
                 <div
                     className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
@@ -106,7 +125,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 />
             )}
 
-            {/* Left Sidebar */}
             <aside
                 className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -129,7 +147,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                     </button>
                 </div>
 
-                {/* Filtered Navigation Links */}
                 <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
                     {visibleMenuItems.map((item) => {
                         const Icon = item.icon;
@@ -139,9 +156,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                                 to={item.to}
                                 onClick={() => setSidebarOpen(false)}
                                 className={({ isActive }: { isActive: boolean }) =>
-                                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive
-                                        ? 'bg-indigo-50 text-indigo-700'
-                                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                                        isActive
+                                            ? 'bg-indigo-50 text-indigo-700'
+                                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                                     }`
                                 }
                             >
@@ -152,11 +170,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                     })}
                 </nav>
 
-                {/* Bottom Logout */}
                 <div className="p-3 border-t border-slate-100">
                     <button
                         type="button"
-                        onClick={onLogout}
+                        onClick={handleLogout}
                         className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                     >
                         <LogOut className="w-4 h-4" />
@@ -165,8 +182,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 </div>
             </aside>
 
-            {/* Main Content Wrapper */}
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between">
                     <button
                         type="button"
@@ -178,15 +194,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                     </button>
 
                     <div className="ml-auto flex items-center gap-3">
-                        <Badge variant={role === 'SUPER_ADMIN' ? 'info' : 'neutral'} size="sm">
-                            {role === 'SUPER_ADMIN' ? 'Super Admin' : 'PG Admin'}
+                        <Badge
+                            variant={activeRole === 'SUPER_ADMIN' ? 'info' : 'neutral'}
+                            size="sm"
+                        >
+                            {activeRole === 'SUPER_ADMIN' ? 'Super Admin' : 'PG Admin'}
                         </Badge>
                         <div className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center justify-center">
-                                {userName.charAt(0).toUpperCase()}
+                                {activeUserName.charAt(0).toUpperCase()}
                             </div>
                             <span className="hidden sm:inline text-sm font-medium text-slate-700">
-                                {userName}
+                                {activeUserName}
                             </span>
                         </div>
                     </div>
