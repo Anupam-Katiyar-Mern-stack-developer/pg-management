@@ -12,6 +12,7 @@ import { LeadDetailsPage } from '../pages/admin/LeadDetailsPage';
 import { AdminInvoicesPage } from '../pages/admin/AdminInvoicesPage';
 import { AdminTenantTicketsPage } from '../pages/admin/AdminTenantTicketsPage';
 import { ContactSuperAdminPage } from '../pages/admin/ContactSuperAdminPage';
+import { AccountSettingsPage } from '../pages/shared/AccountSettingsPage';
 
 export const adminRoutes: RouteObject[] = [
     {
@@ -31,6 +32,7 @@ export const adminRoutes: RouteObject[] = [
                     { path: 'invoices', element: <AdminInvoicesPage /> },
                     { path: 'tickets', element: <AdminTenantTicketsPage /> },
                     { path: 'support', element: <ContactSuperAdminPage /> },
+                    { path: 'profile-settings', element: <AccountSettingsPage /> },
                 ],
             },
         ],

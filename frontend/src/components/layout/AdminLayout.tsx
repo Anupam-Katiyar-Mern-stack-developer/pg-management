@@ -1,5 +1,5 @@
 // src/components/layout/AdminLayout.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
     Building2,
@@ -14,6 +14,8 @@ import {
     Menu,
     X,
     LogOut,
+    Settings,
+    ChevronDown,
     type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '../common';
@@ -91,21 +93,52 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     onLogout,
 }) => {
     const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
-    const { user, logout } = useAuth();
+    const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    const { user, logout, refreshUser } = useAuth();
     const navigate = useNavigate();
 
+    // Mount hone par live user data backend se sync karo
+    useEffect(() => {
+        refreshUser?.();
+    }, [refreshUser]);
+
+    // Live logged-in user ko hamesha first priority do
     const userRoleUpper = user?.role?.toUpperCase();
     const activeRole: AdminRole =
-        role ?? (userRoleUpper === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN');
-    const activeUserName = userName ?? user?.name ?? 'PG Owner';
-    const activePermissions = permissions ?? user?.permissions ?? DEFAULT_PERMISSIONS;
+        userRoleUpper === 'SUPER_ADMIN'
+            ? 'SUPER_ADMIN'
+            : userRoleUpper === 'ADMIN'
+              ? 'ADMIN'
+              : (role ?? 'ADMIN');
 
-    const handleLogout = () => {
+    const activeUserName = user?.name || userName || 'User';
+    const activeUserEmail = user?.email || '';
+    const activePermissions = user?.permissions ?? permissions ?? DEFAULT_PERMISSIONS;
+
+    const settingsPath =
+        activeRole === 'SUPER_ADMIN'
+            ? '/super-admin/profile-settings'
+            : '/admin/profile-settings';
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setProfileMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleLogout = async () => {
+        setProfileMenuOpen(false);
         if (onLogout) {
             onLogout();
             return;
         }
-        logout();
+        await logout();
         navigate('/login', { replace: true });
     };
 
@@ -125,6 +158,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 />
             )}
 
+            {/* Left Sidebar */}
             <aside
                 className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -182,6 +216,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 </div>
             </aside>
 
+            {/* Main Content Wrapper */}
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between">
                     <button
@@ -193,21 +228,95 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                         <Menu className="w-5 h-5" />
                     </button>
 
-                    <div className="ml-auto flex items-center gap-3">
-                        <Badge
-                            variant={activeRole === 'SUPER_ADMIN' ? 'info' : 'neutral'}
-                            size="sm"
+                    {/* Right Live User Account Dropdown */}
+                    <div className="ml-auto relative" ref={dropdownRef}>
+                        <button
+                            type="button"
+                            onClick={() => setProfileMenuOpen((prev) => !prev)}
+                            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 transition-colors"
                         >
-                            {activeRole === 'SUPER_ADMIN' ? 'Super Admin' : 'PG Admin'}
-                        </Badge>
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center justify-center">
-                                {activeUserName.charAt(0).toUpperCase()}
+                            {/* Avatar with Live Green Dot */}
+                            <div className="relative shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-semibold text-xs flex items-center justify-center">
+                                    {activeUserName.charAt(0).toUpperCase()}
+                                </div>
+                                <span
+                                    title="Online"
+                                    className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                                />
                             </div>
-                            <span className="hidden sm:inline text-sm font-medium text-slate-700">
-                                {activeUserName}
-                            </span>
-                        </div>
+
+                            <div className="hidden sm:flex flex-col items-start text-left">
+                                <span className="text-sm font-semibold text-slate-800 leading-tight">
+                                    {activeUserName}
+                                </span>
+                                <span className="text-[11px] text-slate-500 leading-tight">
+                                    {activeRole === 'SUPER_ADMIN' ? 'Super Admin' : 'PG Admin'}
+                                </span>
+                            </div>
+
+                            <ChevronDown
+                                className={`w-4 h-4 text-slate-400 transition-transform ${
+                                    profileMenuOpen ? 'rotate-180' : ''
+                                }`}
+                            />
+                        </button>
+
+                        {profileMenuOpen && (
+                            <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-lg py-2 z-50">
+                                {/* Live Account Info */}
+                                <div className="px-4 py-2.5 border-b border-slate-100 space-y-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="text-sm font-semibold text-slate-900 truncate">
+                                            {activeUserName}
+                                        </p>
+                                        <Badge
+                                            variant={
+                                                activeRole === 'SUPER_ADMIN' ? 'info' : 'neutral'
+                                            }
+                                            size="sm"
+                                        >
+                                            {activeRole === 'SUPER_ADMIN'
+                                                ? 'Super Admin'
+                                                : 'PG Admin'}
+                                        </Badge>
+                                    </div>
+                                    {activeUserEmail && (
+                                        <p className="text-xs text-slate-500 truncate">
+                                            {activeUserEmail}
+                                        </p>
+                                    )}
+                                    <p className="text-[11px] text-emerald-600 font-medium flex items-center gap-1.5 pt-0.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        Active Session
+                                    </p>
+                                </div>
+
+                                {/* Actions */}
+                                <div className="p-1.5 space-y-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setProfileMenuOpen(false);
+                                            navigate(settingsPath);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                                    >
+                                        <Settings className="w-4 h-4 text-slate-500" />
+                                        <span>Profile &amp; Settings</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        <span>Log out</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </header>
 
