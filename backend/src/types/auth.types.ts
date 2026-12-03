@@ -1,5 +1,6 @@
 // src/types/auth.types.ts
 export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'TENANT';
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 export interface AdminPermissions {
     allowed_pg_count: number;
@@ -18,6 +19,7 @@ export interface DbUserRow {
     role: UserRole;
     is_active: boolean;
     is_blocked: boolean;
+    approval_status: ApprovalStatus;
 }
 
 export interface RegisterAdminBody {

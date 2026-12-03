@@ -24,7 +24,8 @@ export const registerAdminController = async (
     try {
         const data = await registerAdminService({ name, email, phone, password });
         return res.status(201).json({
-            message: 'PG Admin registered successfully.',
+            message:
+                'Registration request submitted! You will receive an email once Super Admin approves your account.',
             ...data,
         });
     } catch (err: unknown) {
