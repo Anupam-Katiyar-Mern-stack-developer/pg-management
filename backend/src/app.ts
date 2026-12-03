@@ -5,6 +5,9 @@ import cors from 'cors';
 import authRoutes from "./routes/auth/auth.routes";
 import cookieParser from 'cookie-parser';
 
+
+import superAdminRoutes from './routes/superAdmin/superAdmin.routes.js';
+
 const app = express();
 
 // Middlewares
@@ -26,6 +29,7 @@ app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'PG Management API is ready 🚀' });
 });
 app.use('/api/auth', authRoutes);
+app.use('/api/super-admin', superAdminRoutes);
 
 
 
