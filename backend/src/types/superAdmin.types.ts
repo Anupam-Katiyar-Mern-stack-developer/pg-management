@@ -16,3 +16,16 @@ export interface PgAdminListItem {
 export interface RejectAdminBody {
     reason?: string;
 }
+
+export type AdminStatusAction = 'SUSPEND' | 'ACTIVATE';
+
+export interface ToggleAdminStatusBody {
+    action: AdminStatusAction;
+}
+
+export interface UpdateAdminPermissionsBody {
+    allowed_pg_count?: number;
+    can_use_invoicing?: boolean;
+    can_use_ticketing?: boolean;
+    can_use_online_payment?: boolean;
+}

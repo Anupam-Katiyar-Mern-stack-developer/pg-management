@@ -5,14 +5,17 @@ import { authorizeRoles } from '../../middlewares/auth/authorizeRoles.middleware
 import { getAllPgAdminsController } from '../../controllers/superAdmin/getAllPgAdmins.controller.js';
 import { approvePgAdminController } from '../../controllers/superAdmin/approvePgAdmin.controller.js';
 import { rejectPgAdminController } from '../../controllers/superAdmin/rejectPgAdmin.controller.js';
+import { togglePgAdminStatusController } from '../../controllers/superAdmin/togglePgAdminStatus.controller.js';
+import { updatePgAdminPermissionsController } from '../../controllers/superAdmin/updatePgAdminPermissions.controller.js';
 
 const router = Router();
 
-// Sabhi Super Admin routes ke liye JWT + SUPER_ADMIN role mandatory
 router.use(verifyToken, authorizeRoles('SUPER_ADMIN'));
 
 router.get('/admins', getAllPgAdminsController);
 router.patch('/admins/:adminId/approve', approvePgAdminController);
 router.patch('/admins/:adminId/reject', rejectPgAdminController);
+router.patch('/admins/:adminId/status', togglePgAdminStatusController);
+router.patch('/admins/:adminId/permissions', updatePgAdminPermissionsController);
 
 export default router;
