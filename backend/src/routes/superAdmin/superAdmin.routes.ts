@@ -7,6 +7,7 @@ import { approvePgAdminController } from '../../controllers/superAdmin/approvePg
 import { rejectPgAdminController } from '../../controllers/superAdmin/rejectPgAdmin.controller.js';
 import { togglePgAdminStatusController } from '../../controllers/superAdmin/togglePgAdminStatus.controller.js';
 import { updatePgAdminPermissionsController } from '../../controllers/superAdmin/updatePgAdminPermissions.controller.js';
+import superAdminTenantsRoutes from './superAdminTenants.routes.js';
 
 const router = Router();
 
@@ -17,5 +18,8 @@ router.patch('/admins/:adminId/approve', approvePgAdminController);
 router.patch('/admins/:adminId/reject', rejectPgAdminController);
 router.patch('/admins/:adminId/status', togglePgAdminStatusController);
 router.patch('/admins/:adminId/permissions', updatePgAdminPermissionsController);
+
+
+router.use('/tenants', superAdminTenantsRoutes);
 
 export default router;

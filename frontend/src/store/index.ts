@@ -10,6 +10,7 @@ import adminTicketsReducer from './slices/admin/adminTicketsSlice';
 import adminSupportReducer from './slices/admin/adminSupportSlice';
 import pgDetailsReducer from './slices/pgDetailsSlice';
 import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
+import superAdminTenantsReducer from './slices/superAdmin/tenants.slice';
 
 export const store = configureStore({
   reducer: {
@@ -23,6 +24,7 @@ export const store = configureStore({
     adminSupport: adminSupportReducer,
     pgDetails: pgDetailsReducer,
     manageAdmins: manageAdminsReducer,
+    superAdminTenants: superAdminTenantsReducer,
   },
 });
 
