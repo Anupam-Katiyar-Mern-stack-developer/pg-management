@@ -1,477 +1,900 @@
 // src/pages/admin/MyPropertiesPage.tsx
 import React, { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
     Building2,
     BedDouble,
     Plus,
+    Pencil,
     Trash2,
-    Upload,
     MapPin,
+    ImagePlus,
     X,
-    DoorOpen,
+    CheckCircle2,
+    AlertCircle,
+    IndianRupee,
+    Layers,
+    Users,
 } from 'lucide-react';
+import { Badge, Button, Card, Input, Modal } from '../../components/common';
+import type { AppDispatch, RootState } from '../../store';
 import {
-    Badge,
-    Button,
-    Card,
-    Input,
-    Modal,
-    Select,
-    type SelectOption,
-} from '../../components/common';
-import { useAuth } from '../../context/AuthContext';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-    addAdminProperty,
-    addRoomToProperty,
-    deleteAdminProperty,
-    deleteRoomFromProperty,
-    fetchAdminDashboardThunk,
-} from '../../store/slices/adminSlice';
-import type { AdminPGItem, AdminRoomItem } from '../../services/admin.service';
+    clearPgPropertiesFeedback,
+    createPgProperty,
+    createPgRoom,
+    deletePgProperty,
+    deletePgRoom,
+    fetchMyPgProperties,
+    updatePgProperty,
+    updatePgRoom,
+} from '../../store/slices/pgAdmin/properties.slice';
+import type {
+    PgGenderType,
+    PgPropertyWithRooms,
+    PgRoomItem,
+    RoomSharingType,
+} from '../../types/pgAdminProperty.types';
 
-const GENDER_OPTIONS: SelectOption[] = [
-    { label: 'Boys', value: 'Boys' },
-    { label: 'Girls', value: 'Girls' },
-    { label: 'Co-living', value: 'Co-living' },
+const PG_AMENITY_OPTIONS = [
+    'High-Speed Wi-Fi',
+    '3 Times Meals',
+    'Power Backup',
+    'CCTV Security',
+    'RO Drinking Water',
+    'Washing Machine',
+    'Housekeeping',
+    'Two-Wheeler Parking',
 ];
 
-const SHARING_OPTIONS: SelectOption[] = [
-    { label: 'Single Sharing (1 Bed)', value: 'Single' },
-    { label: 'Double Sharing (2 Beds)', value: 'Double' },
-    { label: 'Triple Sharing (3 Beds)', value: 'Triple' },
+const ROOM_AMENITY_OPTIONS = [
+    'Attached Washroom',
+    'Air Conditioner (AC)',
+    'Balcony',
+    'Study Table & Chair',
+    'Personal Wardrobe',
+    'Geyser',
 ];
 
-const FALLBACK_IMAGE =
-    'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80';
+const PG_TYPE_LABELS: Record<PgGenderType, { label: string; variant: 'info' | 'warning' | 'neutral' }> = {
+    BOYS: { label: 'Boys PG', variant: 'info' },
+    GIRLS: { label: 'Girls PG', variant: 'warning' },
+    CO_ED: { label: 'Co-Ed PG', variant: 'neutral' },
+};
+
+const formatCurrency = (amount: number): string =>
+    new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+    }).format(amount);
 
 export const MyPropertiesPage: React.FC = () => {
-    const { user } = useAuth();
-    const dispatch = useAppDispatch();
-    const { properties, loading } = useAppSelector((state) => state.admin);
+    const dispatch = useDispatch<AppDispatch>();
+    const {
+        allowedPgCount,
+        properties,
+        loading,
+        submitting,
+        deletingId,
+        error,
+        successMessage,
+    } = useSelector((state: RootState) => state.pgAdminProperties);
 
-    const allowedPgCount = user?.permissions?.allowed_pg_count ?? 2;
-    const pgLimitReached = properties.length >= allowedPgCount;
+    // PG Form Modal State (Create & Edit)
+    const [pgModalOpen, setPgModalOpen] = useState(false);
+    const [editingPg, setEditingPg] = useState<PgPropertyWithRooms | null>(null);
+    const [pgName, setPgName] = useState('');
+    const [pgType, setPgType] = useState<PgGenderType>('CO_ED');
+    const [pgCity, setPgCity] = useState('');
+    const [pgLocality, setPgLocality] = useState('');
+    const [pgAddress, setPgAddress] = useState('');
+    const [pgDescription, setPgDescription] = useState('');
+    const [pgAmenities, setPgAmenities] = useState<string[]>([]);
+    const [pgIsActive, setPgIsActive] = useState(true);
+    const [pgRetainedImages, setPgRetainedImages] = useState<string[]>([]);
+    const [pgNewFiles, setPgNewFiles] = useState<File[]>([]);
 
-    // Add PG Modal State
-    const [pgModalOpen, setPgModalOpen] = useState<boolean>(false);
-    const [pgImagePreview, setPgImagePreview] = useState<string>('');
-    const [pgImageFileName, setPgImageFileName] = useState<string>('');
-    const [pgForm, setPgForm] = useState({
-        name: '',
-        locality: '',
-        city: '',
-        gender: 'Boys' as AdminPGItem['gender'],
-        startingRent: '',
-    });
+    // Room Form Modal State (Create & Edit)
+    const [roomModalOpen, setRoomModalOpen] = useState(false);
+    const [targetPgForRoom, setTargetPgForRoom] = useState<PgPropertyWithRooms | null>(null);
+    const [editingRoom, setEditingRoom] = useState<PgRoomItem | null>(null);
+    const [roomNumber, setRoomNumber] = useState('');
+    const [floorNumber, setFloorNumber] = useState('0');
+    const [roomType, setRoomType] = useState<RoomSharingType>('DOUBLE');
+    const [rentAmount, setRentAmount] = useState('');
+    const [securityDeposit, setSecurityDeposit] = useState('0');
+    const [totalBeds, setTotalBeds] = useState('2');
+    const [roomAmenities, setRoomAmenities] = useState<string[]>([]);
+    const [roomIsAvailable, setRoomIsAvailable] = useState(true);
+    const [roomRetainedImages, setRoomRetainedImages] = useState<string[]>([]);
+    const [roomNewFiles, setRoomNewFiles] = useState<File[]>([]);
 
-    // Add Room Modal State
-    const [roomModalPgId, setRoomModalPgId] = useState<string | null>(null);
-    const [roomForm, setRoomForm] = useState({
-        roomNumber: '',
-        sharingType: 'Double' as AdminRoomItem['sharingType'],
-        totalBeds: '2',
-        vacantBeds: '2',
-        monthlyRent: '',
-        depositAmount: '',
-    });
+    // Delete Confirmation Modal State
+    const [deleteTarget, setDeleteTarget] = useState<
+        | { type: 'PG'; pg: PgPropertyWithRooms }
+        | { type: 'ROOM'; pg: PgPropertyWithRooms; room: PgRoomItem }
+        | null
+    >(null);
 
     useEffect(() => {
-        if (properties.length === 0) {
-            dispatch(fetchAdminDashboardThunk());
-        }
-    }, [dispatch, properties.length]);
+        dispatch(fetchMyPgProperties());
+    }, [dispatch]);
 
-    const stats = useMemo(() => {
-        const totalRooms = properties.reduce((sum, p) => sum + p.rooms.length, 0);
-        const totalVacantBeds = properties.reduce((sum, p) => sum + p.vacantBeds, 0);
-        return { totalRooms, totalVacantBeds };
+    const summaryStats = useMemo(() => {
+        const totalRooms = properties.reduce((sum, p) => sum + p.totalRooms, 0);
+        const totalBeds = properties.reduce((sum, p) => sum + p.totalBeds, 0);
+        const availableBeds = properties.reduce((sum, p) => sum + p.availableBeds, 0);
+        return { totalRooms, totalBeds, availableBeds };
     }, [properties]);
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setPgImageFileName(file.name);
-        const previewUrl = URL.createObjectURL(file);
-        setPgImagePreview(previewUrl);
+    const canAddMorePg = properties.length < allowedPgCount;
+
+    // Preview URLs for newly chosen files
+    const pgFilePreviews = useMemo(
+        () => pgNewFiles.map((file) => ({ file, url: URL.createObjectURL(file) })),
+        [pgNewFiles]
+    );
+    const roomFilePreviews = useMemo(
+        () => roomNewFiles.map((file) => ({ file, url: URL.createObjectURL(file) })),
+        [roomNewFiles]
+    );
+
+    const openCreatePgModal = () => {
+        setEditingPg(null);
+        setPgName('');
+        setPgType('CO_ED');
+        setPgCity('');
+        setPgLocality('');
+        setPgAddress('');
+        setPgDescription('');
+        setPgAmenities(['High-Speed Wi-Fi', 'RO Drinking Water']);
+        setPgIsActive(true);
+        setPgRetainedImages([]);
+        setPgNewFiles([]);
+        setPgModalOpen(true);
     };
 
-    const clearUploadedImage = () => {
-        setPgImagePreview('');
-        setPgImageFileName('');
+    const openEditPgModal = (pg: PgPropertyWithRooms) => {
+        setEditingPg(pg);
+        setPgName(pg.name);
+        setPgType(pg.pgType);
+        setPgCity(pg.city);
+        setPgLocality(pg.locality || '');
+        setPgAddress(pg.address || '');
+        setPgDescription(pg.description || '');
+        setPgAmenities([...pg.amenities]);
+        setPgIsActive(pg.isActive);
+        setPgRetainedImages([...pg.images]);
+        setPgNewFiles([]);
+        setPgModalOpen(true);
     };
 
-    const handleCreatePG = (e: React.FormEvent<HTMLFormElement>) => {
+    const handlePgSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        dispatch(
-            addAdminProperty({
-                name: pgForm.name.trim(),
-                locality: pgForm.locality.trim(),
-                city: pgForm.city.trim(),
-                gender: pgForm.gender,
-                startingRent: Number(pgForm.startingRent),
-                totalRooms: 0,
-                vacantBeds: 0,
-                imageUrl: pgImagePreview || FALLBACK_IMAGE,
+
+        if (editingPg) {
+            const res = await dispatch(
+                updatePgProperty({
+                    propertyId: editingPg.id,
+                    name: pgName.trim(),
+                    pgType,
+                    city: pgCity.trim(),
+                    locality: pgLocality.trim(),
+                    address: pgAddress.trim(),
+                    description: pgDescription.trim(),
+                    amenities: pgAmenities,
+                    retainedImages: pgRetainedImages,
+                    newImages: pgNewFiles,
+                    isActive: pgIsActive,
+                })
+            );
+            if (updatePgProperty.fulfilled.match(res)) {
+                setPgModalOpen(false);
+            }
+            return;
+        }
+
+        const res = await dispatch(
+            createPgProperty({
+                name: pgName.trim(),
+                pgType,
+                city: pgCity.trim(),
+                locality: pgLocality.trim() || undefined,
+                address: pgAddress.trim(),
+                description: pgDescription.trim() || undefined,
+                amenities: pgAmenities,
+                images: pgNewFiles,
             })
         );
-        setPgModalOpen(false);
-        setPgForm({ name: '', locality: '', city: '', gender: 'Boys', startingRent: '' });
-        clearUploadedImage();
+        if (createPgProperty.fulfilled.match(res)) {
+            setPgModalOpen(false);
+        }
     };
 
-    const handleSharingChange = (sharing: AdminRoomItem['sharingType']) => {
-        const defaultBeds = sharing === 'Single' ? '1' : sharing === 'Double' ? '2' : '3';
-        setRoomForm((prev) => ({
-            ...prev,
-            sharingType: sharing,
-            totalBeds: defaultBeds,
-            vacantBeds: defaultBeds,
-        }));
+    const openCreateRoomModal = (pg: PgPropertyWithRooms) => {
+        setTargetPgForRoom(pg);
+        setEditingRoom(null);
+        setRoomNumber('');
+        setFloorNumber('0');
+        setRoomType('DOUBLE');
+        setRentAmount('');
+        setSecurityDeposit('0');
+        setTotalBeds('2');
+        setRoomAmenities(['Attached Washroom']);
+        setRoomIsAvailable(true);
+        setRoomRetainedImages([]);
+        setRoomNewFiles([]);
+        setRoomModalOpen(true);
     };
 
-    const handleAddRoom = (e: React.FormEvent<HTMLFormElement>) => {
+    const openEditRoomModal = (pg: PgPropertyWithRooms, room: PgRoomItem) => {
+        setTargetPgForRoom(pg);
+        setEditingRoom(room);
+        setRoomNumber(room.roomNumber);
+        setFloorNumber(String(room.floorNumber));
+        setRoomType(room.roomType);
+        setRentAmount(String(room.rentAmount));
+        setSecurityDeposit(String(room.securityDeposit));
+        setTotalBeds(String(room.totalBeds));
+        setRoomAmenities([...room.amenities]);
+        setRoomIsAvailable(room.isAvailable);
+        setRoomRetainedImages([...room.images]);
+        setRoomNewFiles([]);
+        setRoomModalOpen(true);
+    };
+
+    const handleRoomSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!roomModalPgId) return;
+        if (!targetPgForRoom) return;
 
-        dispatch(
-            addRoomToProperty({
-                propertyId: roomModalPgId,
-                room: {
-                    roomNumber: roomForm.roomNumber.trim(),
-                    sharingType: roomForm.sharingType,
-                    totalBeds: Number(roomForm.totalBeds),
-                    vacantBeds: Number(roomForm.vacantBeds),
-                    monthlyRent: Number(roomForm.monthlyRent),
-                    depositAmount: Number(roomForm.depositAmount),
-                },
+        if (editingRoom) {
+            const res = await dispatch(
+                updatePgRoom({
+                    propertyId: targetPgForRoom.id,
+                    roomId: editingRoom.id,
+                    roomNumber: roomNumber.trim(),
+                    floorNumber: Number(floorNumber) || 0,
+                    roomType,
+                    rentAmount: Number(rentAmount),
+                    securityDeposit: Number(securityDeposit) || 0,
+                    totalBeds: Math.max(1, Number(totalBeds) || 1),
+                    amenities: roomAmenities,
+                    retainedImages: roomRetainedImages,
+                    newImages: roomNewFiles,
+                    isAvailable: roomIsAvailable,
+                })
+            );
+            if (updatePgRoom.fulfilled.match(res)) {
+                setRoomModalOpen(false);
+            }
+            return;
+        }
+
+        const res = await dispatch(
+            createPgRoom({
+                propertyId: targetPgForRoom.id,
+                roomNumber: roomNumber.trim(),
+                floorNumber: Number(floorNumber) || 0,
+                roomType,
+                rentAmount: Number(rentAmount),
+                securityDeposit: Number(securityDeposit) || 0,
+                totalBeds: Math.max(1, Number(totalBeds) || 1),
+                amenities: roomAmenities,
+                images: roomNewFiles,
             })
         );
-
-        setRoomModalPgId(null);
-        setRoomForm({
-            roomNumber: '',
-            sharingType: 'Double',
-            totalBeds: '2',
-            vacantBeds: '2',
-            monthlyRent: '',
-            depositAmount: '',
-        });
+        if (createPgRoom.fulfilled.match(res)) {
+            setRoomModalOpen(false);
+        }
     };
 
-    if (loading && properties.length === 0) {
-        return (
-            <div className="space-y-6">
-                <div className="h-9 w-60 bg-slate-200 rounded-xl animate-pulse" />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {[1, 2, 3].map((n) => (
-                        <div key={n} className="h-24 bg-slate-100 rounded-2xl animate-pulse" />
-                    ))}
-                </div>
-            </div>
-        );
-    }
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget) return;
+
+        if (deleteTarget.type === 'PG') {
+            const res = await dispatch(deletePgProperty(deleteTarget.pg.id));
+            if (deletePgProperty.fulfilled.match(res)) {
+                setDeleteTarget(null);
+            }
+        } else {
+            const res = await dispatch(
+                deletePgRoom({
+                    propertyId: deleteTarget.pg.id,
+                    roomId: deleteTarget.room.id,
+                })
+            );
+            if (deletePgRoom.fulfilled.match(res)) {
+                setDeleteTarget(null);
+            }
+        }
+    };
+
+    const toggleListValue = (
+        list: string[],
+        setter: React.Dispatch<React.SetStateAction<string[]>>,
+        value: string
+    ) => {
+        setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+    };
 
     return (
         <div className="space-y-6">
-            {/* Header */}
+            {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
                         <Building2 className="w-6 h-6 text-indigo-600" />
-                        My PGs & Rooms
+                        My PGs &amp; Rooms
                     </h1>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Manage your hostels, upload PG photos, and add rooms with bed availability.
+                        Create PG buildings, add multiple rooms, and upload photos (auto-optimized
+                        to WebP).
                     </p>
                 </div>
 
                 <Button
+                    type="button"
                     variant="primary"
-                    disabled={pgLimitReached}
-                    onClick={() => setPgModalOpen(true)}
-                    className="inline-flex items-center gap-1.5"
+                    size="sm"
+                    disabled={!canAddMorePg}
+                    onClick={openCreatePgModal}
+                    className="inline-flex items-center gap-2 self-start sm:self-auto"
                 >
                     <Plus className="w-4 h-4" />
-                    {pgLimitReached ? `PG Limit Reached (${allowedPgCount})` : 'Add New PG'}
+                    Add New PG ({properties.length}/{allowedPgCount})
                 </Button>
             </div>
 
-            {/* Summary KPIs */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Quota Warning Banner */}
+            {!canAddMorePg && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between">
+                    <span>
+                        You have reached your plan limit of{' '}
+                        <strong>
+                            {allowedPgCount} PG {allowedPgCount === 1 ? 'property' : 'properties'}
+                        </strong>
+                        . Contact Super Admin from Support to increase your PG quota.
+                    </span>
+                </div>
+            )}
+
+            {/* KPI Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Total PGs (Allowed Limit)</p>
+                    <p className="text-xs font-medium text-slate-500">PG Quota Used</p>
                     <p className="text-2xl font-bold text-slate-900 mt-1">
                         {properties.length} / {allowedPgCount}
                     </p>
                 </Card>
+
                 <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Total Rooms</p>
-                    <p className="text-2xl font-bold text-indigo-600 mt-1">{stats.totalRooms}</p>
+                    <p className="text-xs font-medium text-indigo-700">Total Rooms</p>
+                    <p className="text-2xl font-bold text-indigo-700 mt-1">
+                        {summaryStats.totalRooms}
+                    </p>
                 </Card>
+
                 <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Total Vacant Beds</p>
-                    <p className="text-2xl font-bold text-emerald-600 mt-1">
-                        {stats.totalVacantBeds}
+                    <p className="text-xs font-medium text-slate-500">Total Bed Capacity</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">
+                        {summaryStats.totalBeds}
+                    </p>
+                </Card>
+
+                <Card padding="md">
+                    <p className="text-xs font-medium text-emerald-700">Vacant Beds Ready</p>
+                    <p className="text-2xl font-bold text-emerald-700 mt-1">
+                        {summaryStats.availableBeds}
                     </p>
                 </Card>
             </div>
 
-            {/* PG Cards + Rooms List */}
-            {properties.length === 0 ? (
-                <Card padding="lg" className="text-center py-14 space-y-3">
-                    <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
-                    <p className="text-base font-semibold text-slate-800">No PGs added yet</p>
-                    <p className="text-sm text-slate-500">
-                        Click &quot;Add New PG&quot; to list your first hostel and start adding rooms.
+            {/* Feedback Alerts */}
+            {successMessage && (
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                    <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{successMessage}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => dispatch(clearPgPropertiesFeedback())}
+                        className="text-xs font-semibold underline ml-3"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            )}
+
+            {error && (
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
+                    <div className="flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>{error}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => dispatch(clearPgPropertiesFeedback())}
+                        className="text-xs font-semibold underline ml-3"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            )}
+
+            {/* PG Properties List */}
+            {loading && properties.length === 0 ? (
+                <Card padding="lg">
+                    <p className="text-center text-sm text-slate-500 py-8">
+                        Loading your PG properties and rooms...
                     </p>
-                    <Button variant="primary" size="sm" onClick={() => setPgModalOpen(true)}>
-                        Add Your First PG
+                </Card>
+            ) : properties.length === 0 ? (
+                <Card padding="lg" className="text-center space-y-3 py-12">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                        <Building2 className="w-6 h-6" />
+                    </div>
+                    <h2 className="text-lg font-bold text-slate-900">No PG Properties Added Yet</h2>
+                    <p className="text-sm text-slate-500 max-w-md mx-auto">
+                        Start by adding your first PG building with photos and amenities, then add
+                        rooms inside it.
+                    </p>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={openCreatePgModal}
+                        className="inline-flex items-center gap-1.5"
+                    >
+                        <Plus className="w-4 h-4" />
+                        Create First PG
                     </Button>
                 </Card>
             ) : (
                 <div className="space-y-6">
-                    {properties.map((pg) => (
-                        <Card key={pg.id} padding="none" className="overflow-hidden">
-                            {/* PG Top Banner */}
-                            <div className="p-5 flex flex-col md:flex-row gap-5 border-b border-slate-100">
-                                <img
-                                    src={pg.imageUrl || FALLBACK_IMAGE}
-                                    alt={pg.name}
-                                    className="w-full md:w-48 h-36 object-cover rounded-xl bg-slate-100 shrink-0"
-                                />
+                    {properties.map((pg) => {
+                        const typeMeta = PG_TYPE_LABELS[pg.pgType] || PG_TYPE_LABELS.CO_ED;
+                        const coverImg = pg.images[0];
 
-                                <div className="flex-1 flex flex-col justify-between gap-3">
-                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                        <div>
+                        return (
+                            <Card key={pg.id} padding="lg" className="space-y-5">
+                                {/* PG Header Row */}
+                                <div className="flex flex-col lg:flex-row justify-between gap-4 pb-4 border-b border-slate-100">
+                                    <div className="flex flex-col sm:flex-row gap-4 min-w-0">
+                                        {/* Cover Photo */}
+                                        <div className="w-full sm:w-36 h-28 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 relative">
+                                            {coverImg ? (
+                                                <img
+                                                    src={coverImg}
+                                                    alt={pg.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs gap-1">
+                                                    <Building2 className="w-5 h-5" />
+                                                    <span>No Photo</span>
+                                                </div>
+                                            )}
+                                            {pg.images.length > 1 && (
+                                                <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-semibold">
+                                                    +{pg.images.length - 1} WebP
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* PG Info */}
+                                        <div className="space-y-1.5 min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="text-lg font-bold text-slate-900">{pg.name}</h2>
-                                                <Badge variant="neutral" size="sm">
-                                                    {pg.gender}
+                                                <h2 className="text-lg font-bold text-slate-900">
+                                                    {pg.name}
+                                                </h2>
+                                                <Badge variant={typeMeta.variant} size="sm">
+                                                    {typeMeta.label}
                                                 </Badge>
                                                 <Badge
-                                                    variant={pg.isApproved ? 'success' : 'warning'}
+                                                    variant={pg.isActive ? 'success' : 'neutral'}
                                                     size="sm"
-                                                    dot
                                                 >
-                                                    {pg.isApproved ? 'Live' : 'Pending Approval'}
+                                                    {pg.isActive ? 'Public Visible' : 'Hidden'}
                                                 </Badge>
                                             </div>
-                                            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                                                <MapPin className="w-3.5 h-3.5" />
-                                                {pg.locality}, {pg.city}
-                                            </p>
-                                        </div>
 
-                                        <p className="text-base font-bold text-slate-900">
-                                            From ₹{pg.startingRent.toLocaleString('en-IN')}
-                                            <span className="text-xs font-normal text-slate-500">/mo</span>
-                                        </p>
+                                            <p className="text-xs text-slate-500 flex items-center gap-1">
+                                                <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                                                <span>
+                                                    {pg.locality ? `${pg.locality}, ` : ''}
+                                                    {pg.city}
+                                                    {pg.address ? ` — ${pg.address}` : ''}
+                                                </span>
+                                            </p>
+
+                                            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 pt-0.5">
+                                                <span className="font-semibold text-indigo-700">
+                                                    {pg.totalRooms} Rooms
+                                                </span>
+                                                <span>•</span>
+                                                <span>
+                                                    Occupancy: <strong>{pg.occupiedBeds}</strong> /{' '}
+                                                    {pg.totalBeds} Beds ({pg.availableBeds} Vacant)
+                                                </span>
+                                            </div>
+
+                                            {pg.amenities.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 pt-1">
+                                                    {pg.amenities.map((amenity) => (
+                                                        <span
+                                                            key={amenity}
+                                                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px]"
+                                                        >
+                                                            {amenity}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
 
-                                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                                        <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
-                                            <span className="inline-flex items-center gap-1">
-                                                <DoorOpen className="w-4 h-4 text-indigo-600" />
-                                                {pg.rooms.length} Rooms
-                                            </span>
-                                            <span className="inline-flex items-center gap-1 text-emerald-700">
-                                                <BedDouble className="w-4 h-4" />
-                                                {pg.vacantBeds} Vacant Beds
-                                            </span>
-                                        </div>
+                                    {/* PG Actions */}
+                                    <div className="flex flex-wrap items-start gap-2 shrink-0">
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={() => openCreateRoomModal(pg)}
+                                            className="inline-flex items-center gap-1.5"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            Add Room
+                                        </Button>
 
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                variant="primary"
-                                                size="sm"
-                                                onClick={() => setRoomModalPgId(pg.id)}
-                                                className="inline-flex items-center gap-1"
-                                            >
-                                                <Plus className="w-3.5 h-3.5" />
-                                                Add Room
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => dispatch(deleteAdminProperty(pg.id))}
-                                                className="inline-flex items-center gap-1 text-rose-600"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                                Delete PG
-                                            </Button>
-                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => openEditPgModal(pg)}
+                                            className="inline-flex items-center gap-1.5"
+                                        >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                            Edit PG
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={deletingId === pg.id}
+                                            onClick={() => setDeleteTarget({ type: 'PG', pg })}
+                                            className="inline-flex items-center gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            Delete
+                                        </Button>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Rooms Grid inside this PG */}
-                            <div className="p-5 bg-slate-50/60">
-                                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-                                    Rooms in {pg.name} ({pg.rooms.length})
-                                </p>
-
-                                {pg.rooms.length === 0 ? (
-                                    <p className="text-sm text-slate-500">
-                                        No rooms added yet. Click &quot;Add Room&quot; above to add rooms and
-                                        beds.
-                                    </p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                        {pg.rooms.map((room) => (
-                                            <div
-                                                key={room.id}
-                                                className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-2"
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span className="font-semibold text-sm text-slate-900">
-                                                        Room {room.roomNumber} • {room.sharingType}
-                                                    </span>
-                                                    <Badge
-                                                        variant={room.vacantBeds > 0 ? 'success' : 'danger'}
-                                                        size="sm"
-                                                        dot
-                                                    >
-                                                        {room.vacantBeds}/{room.totalBeds} Vacant
-                                                    </Badge>
-                                                </div>
-
-                                                <div className="flex items-center justify-between text-xs text-slate-600">
-                                                    <span>
-                                                        Rent:{' '}
-                                                        <strong className="text-slate-900">
-                                                            ₹{room.monthlyRent.toLocaleString('en-IN')}
-                                                        </strong>
-                                                    </span>
-                                                    <span>
-                                                        Deposit: ₹{room.depositAmount.toLocaleString('en-IN')}
-                                                    </span>
-                                                </div>
-
-                                                <div className="flex justify-end pt-1">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            dispatch(
-                                                                deleteRoomFromProperty({
-                                                                    propertyId: pg.id,
-                                                                    roomId: room.id,
-                                                                })
-                                                            )
-                                                        }
-                                                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline"
-                                                    >
-                                                        <Trash2 className="w-3 h-3" />
-                                                        Remove
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
+                                {/* Rooms Section Inside PG */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                            <BedDouble className="w-4 h-4 text-indigo-600" />
+                                            Rooms in {pg.name} ({pg.rooms.length})
+                                        </h3>
                                     </div>
-                                )}
-                            </div>
-                        </Card>
-                    ))}
+
+                                    {pg.rooms.length === 0 ? (
+                                        <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                                            No rooms added to this PG yet. Click{' '}
+                                            <strong>Add Room</strong> to create rooms and set bed
+                                            rent.
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                            {pg.rooms.map((room) => (
+                                                <div
+                                                    key={room.id}
+                                                    className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-white transition-colors flex flex-col justify-between gap-3"
+                                                >
+                                                    <div className="space-y-2.5">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="font-bold text-slate-900 text-sm">
+                                                                        Room {room.roomNumber}
+                                                                    </span>
+                                                                    <Badge
+                                                                        variant="info"
+                                                                        size="sm"
+                                                                    >
+                                                                        {room.roomType}
+                                                                    </Badge>
+                                                                </div>
+                                                                <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                                                    <Layers className="w-3 h-3" />
+                                                                    Floor {room.floorNumber}
+                                                                </p>
+                                                            </div>
+
+                                                            <Badge
+                                                                variant={
+                                                                    room.availableBeds > 0
+                                                                        ? 'success'
+                                                                        : 'danger'
+                                                                }
+                                                                size="sm"
+                                                            >
+                                                                {room.availableBeds > 0
+                                                                    ? `${room.availableBeds} Bed Free`
+                                                                    : 'Full'}
+                                                            </Badge>
+                                                        </div>
+
+                                                        {/* Room Thumbnail Strip */}
+                                                        {room.images.length > 0 && (
+                                                            <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+                                                                {room.images
+                                                                    .slice(0, 4)
+                                                                    .map((imgUrl, i) => (
+                                                                        <img
+                                                                            key={imgUrl}
+                                                                            src={imgUrl}
+                                                                            alt={`Room ${room.roomNumber} pic ${i + 1}`}
+                                                                            className="w-14 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                                                                        />
+                                                                    ))}
+                                                            </div>
+                                                        )}
+
+                                                        <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                                                            <div className="p-2 rounded-lg bg-white border border-slate-200/70">
+                                                                <p className="text-[10px] text-slate-400">
+                                                                    Monthly Rent / Bed
+                                                                </p>
+                                                                <p className="font-bold text-slate-900 flex items-center gap-0.5">
+                                                                    <IndianRupee className="w-3 h-3" />
+                                                                    {formatCurrency(
+                                                                        room.rentAmount
+                                                                    ).replace('₹', '')}
+                                                                </p>
+                                                            </div>
+                                                            <div className="p-2 rounded-lg bg-white border border-slate-200/70">
+                                                                <p className="text-[10px] text-slate-400">
+                                                                    Beds Occupied
+                                                                </p>
+                                                                <p className="font-bold text-slate-900 flex items-center gap-1">
+                                                                    <Users className="w-3 h-3 text-indigo-500" />
+                                                                    {room.occupiedBeds} /{' '}
+                                                                    {room.totalBeds}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openEditRoomModal(pg, room)
+                                                            }
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-200/70"
+                                                        >
+                                                            <Pencil className="w-3 h-3" />
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={deletingId === room.id}
+                                                            onClick={() =>
+                                                                setDeleteTarget({
+                                                                    type: 'ROOM',
+                                                                    pg,
+                                                                    room,
+                                                                })
+                                                            }
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50"
+                                                        >
+                                                            <Trash2 className="w-3 h-3" />
+                                                            Delete
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </Card>
+                        );
+                    })}
                 </div>
             )}
 
-            {/* Modal 1: Add New PG (with Local Image Upload & Preview) */}
+            {/* Modal 1: Create / Edit PG Property */}
             <Modal
                 isOpen={pgModalOpen}
                 onClose={() => setPgModalOpen(false)}
-                title="Add New PG Property"
+                title={editingPg ? `Edit PG — ${editingPg.name}` : 'Add New PG Property'}
             >
-                <form onSubmit={handleCreatePG} className="space-y-4">
-                    <Input
-                        label="PG / Hostel Name"
-                        required
-                        placeholder="e.g., Elevate Co-Living & PG"
-                        value={pgForm.name}
-                        onChange={(e) => setPgForm({ ...pgForm, name: e.target.value })}
-                    />
-
-                    <div className="grid grid-cols-2 gap-3">
+                <form onSubmit={handlePgSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <Input
-                            label="Locality / Area"
+                            label="PG / Hostel Name"
                             required
-                            placeholder="e.g., Sector 62"
-                            value={pgForm.locality}
-                            onChange={(e) => setPgForm({ ...pgForm, locality: e.target.value })}
+                            placeholder="e.g., StayFlow Residency"
+                            value={pgName}
+                            onChange={(e) => setPgName(e.target.value)}
                         />
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                PG Category
+                            </label>
+                            <select
+                                value={pgType}
+                                onChange={(e) => setPgType(e.target.value as PgGenderType)}
+                                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            >
+                                <option value="BOYS">Boys PG</option>
+                                <option value="GIRLS">Girls PG</option>
+                                <option value="CO_ED">Co-Ed PG</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <Input
                             label="City"
                             required
-                            placeholder="e.g., Noida"
-                            value={pgForm.city}
-                            onChange={(e) => setPgForm({ ...pgForm, city: e.target.value })}
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <Select
-                            label="Gender Category"
-                            options={GENDER_OPTIONS}
-                            value={pgForm.gender}
-                            placeholder=""
-                            onChange={(e) =>
-                                setPgForm({ ...pgForm, gender: e.target.value as AdminPGItem['gender'] })
-                            }
+                            placeholder="e.g., Kanpur / Noida"
+                            value={pgCity}
+                            onChange={(e) => setPgCity(e.target.value)}
                         />
                         <Input
-                            label="Starting Rent (₹/mo)"
-                            type="number"
-                            required
-                            min={1000}
-                            placeholder="e.g., 7500"
-                            value={pgForm.startingRent}
-                            onChange={(e) => setPgForm({ ...pgForm, startingRent: e.target.value })}
+                            label="Locality / Sector"
+                            placeholder="e.g., Kakadeo / Sector 62"
+                            value={pgLocality}
+                            onChange={(e) => setPgLocality(e.target.value)}
                         />
                     </div>
 
-                    {/* Image File Upload with Live Preview */}
+                    <Input
+                        label="Full Street Address"
+                        required
+                        placeholder="Building number, landmark, street..."
+                        value={pgAddress}
+                        onChange={(e) => setPgAddress(e.target.value)}
+                    />
+
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                            PG Cover Image
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Description (Optional)
                         </label>
-                        {pgImagePreview ? (
-                            <div className="relative rounded-xl overflow-hidden border border-slate-200">
-                                <img
-                                    src={pgImagePreview}
-                                    alt="PG Preview"
-                                    className="w-full h-40 object-cover"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={clearUploadedImage}
-                                    className="absolute top-2 right-2 p-1.5 rounded-full bg-slate-900/70 text-white hover:bg-slate-900"
-                                    aria-label="Remove image"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                                <p className="text-xs text-slate-600 bg-white px-3 py-1.5 truncate">
-                                    {pgImageFileName}
-                                </p>
-                            </div>
-                        ) : (
-                            <label className="flex flex-col items-center justify-center gap-1.5 px-4 py-6 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
-                                <Upload className="w-5 h-5 text-indigo-600" />
-                                <span className="text-xs font-medium text-slate-700">
-                                    Click to upload PG photo
-                                </span>
-                                <span className="text-[11px] text-slate-400">
-                                    JPG, PNG, or WEBP (Max 5MB)
-                                </span>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={handleImageUpload}
-                                />
+                        <textarea
+                            rows={2}
+                            placeholder="Highlight food quality, nearby metro/college, rules..."
+                            value={pgDescription}
+                            onChange={(e) => setPgDescription(e.target.value)}
+                            className="w-full p-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                    </div>
+
+                    {/* PG Amenities */}
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            PG Amenities
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                            {PG_AMENITY_OPTIONS.map((item) => {
+                                const selected = pgAmenities.includes(item);
+                                return (
+                                    <button
+                                        key={item}
+                                        type="button"
+                                        onClick={() =>
+                                            toggleListValue(pgAmenities, setPgAmenities, item)
+                                        }
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                                            selected
+                                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        {item}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Existing Retained WebP Images (Edit Mode) */}
+                    {editingPg && pgRetainedImages.length > 0 && (
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Existing WebP Photos (Click X to remove)
                             </label>
+                            <div className="flex flex-wrap gap-2">
+                                {pgRetainedImages.map((url) => (
+                                    <div key={url} className="relative w-20 h-16">
+                                        <img
+                                            src={url}
+                                            alt="Existing PG"
+                                            className="w-full h-full object-cover rounded-lg border border-slate-200"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setPgRetainedImages((prev) =>
+                                                    prev.filter((u) => u !== url)
+                                                )
+                                            }
+                                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Upload Multiple PG Photos */}
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Upload PG Photos (Auto-converted to .webp)
+                        </label>
+                        <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 text-xs font-semibold text-indigo-700 cursor-pointer hover:bg-indigo-50">
+                            <ImagePlus className="w-4 h-4" />
+                            <span>Select Multiple Images (JPG / PNG / WebP)</span>
+                            <input
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                    const files = Array.from(e.target.files || []);
+                                    setPgNewFiles((prev) => [...prev, ...files].slice(0, 10));
+                                    e.target.value = '';
+                                }}
+                            />
+                        </label>
+
+                        {pgFilePreviews.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                {pgFilePreviews.map((item, index) => (
+                                    <div key={item.url} className="relative w-20 h-16">
+                                        <img
+                                            src={item.url}
+                                            alt="New upload preview"
+                                            className="w-full h-full object-cover rounded-lg border border-indigo-200"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setPgNewFiles((prev) =>
+                                                    prev.filter((_, i) => i !== index)
+                                                )
+                                            }
+                                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2">
+                    {editingPg && (
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 pt-1">
+                            <input
+                                type="checkbox"
+                                checked={pgIsActive}
+                                onChange={(e) => setPgIsActive(e.target.checked)}
+                                className="w-4 h-4 accent-indigo-600"
+                            />
+                            <span>Show this PG publicly on website</span>
+                        </label>
+                    )}
+
+                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                         <Button
                             type="button"
                             variant="outline"
@@ -479,95 +902,276 @@ export const MyPropertiesPage: React.FC = () => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" variant="primary">
-                            Create PG
+                        <Button type="submit" variant="primary" disabled={submitting}>
+                            {submitting
+                                ? 'Saving & Optimizing...'
+                                : editingPg
+                                  ? 'Update PG'
+                                  : 'Create PG'}
                         </Button>
                     </div>
                 </form>
             </Modal>
 
-            {/* Modal 2: Add Room inside selected PG */}
+            {/* Modal 2: Create / Edit Room */}
             <Modal
-                isOpen={Boolean(roomModalPgId)}
-                onClose={() => setRoomModalPgId(null)}
-                title="Add Room to PG"
+                isOpen={roomModalOpen}
+                onClose={() => setRoomModalOpen(false)}
+                title={
+                    editingRoom
+                        ? `Edit Room ${editingRoom.roomNumber} (${targetPgForRoom?.name ?? ''})`
+                        : `Add Room to ${targetPgForRoom?.name ?? ''}`
+                }
             >
-                <form onSubmit={handleAddRoom} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
+                <form
+                    onSubmit={handleRoomSubmit}
+                    className="space-y-4 max-h-[75vh] overflow-y-auto pr-1"
+                >
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <Input
                             label="Room Number"
                             required
-                            placeholder="e.g., 205"
-                            value={roomForm.roomNumber}
-                            onChange={(e) => setRoomForm({ ...roomForm, roomNumber: e.target.value })}
-                        />
-                        <Select
-                            label="Sharing Type"
-                            options={SHARING_OPTIONS}
-                            value={roomForm.sharingType}
-                            placeholder=""
-                            onChange={(e) =>
-                                handleSharingChange(e.target.value as AdminRoomItem['sharingType'])
-                            }
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <Input
-                            label="Total Beds"
-                            type="number"
-                            required
-                            min={1}
-                            value={roomForm.totalBeds}
-                            onChange={(e) => setRoomForm({ ...roomForm, totalBeds: e.target.value })}
+                            placeholder="e.g., 101"
+                            value={roomNumber}
+                            onChange={(e) => setRoomNumber(e.target.value)}
                         />
                         <Input
-                            label="Vacant Beds"
+                            label="Floor Number"
                             type="number"
-                            required
                             min={0}
-                            max={Number(roomForm.totalBeds) || 10}
-                            value={roomForm.vacantBeds}
-                            onChange={(e) => setRoomForm({ ...roomForm, vacantBeds: e.target.value })}
+                            max={50}
+                            value={floorNumber}
+                            onChange={(e) => setFloorNumber(e.target.value)}
                         />
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Sharing Type
+                            </label>
+                            <select
+                                value={roomType}
+                                onChange={(e) => setRoomType(e.target.value as RoomSharingType)}
+                                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            >
+                                <option value="SINGLE">Single Sharing</option>
+                                <option value="DOUBLE">Double Sharing</option>
+                                <option value="TRIPLE">Triple Sharing</option>
+                                <option value="DORMITORY">Dormitory</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <Input
                             label="Monthly Rent / Bed (₹)"
                             type="number"
+                            min={500}
                             required
-                            min={1000}
-                            placeholder="e.g., 8000"
-                            value={roomForm.monthlyRent}
-                            onChange={(e) => setRoomForm({ ...roomForm, monthlyRent: e.target.value })}
+                            placeholder="6500"
+                            value={rentAmount}
+                            onChange={(e) => setRentAmount(e.target.value)}
                         />
                         <Input
                             label="Security Deposit (₹)"
                             type="number"
-                            required
                             min={0}
-                            placeholder="e.g., 8000"
-                            value={roomForm.depositAmount}
-                            onChange={(e) =>
-                                setRoomForm({ ...roomForm, depositAmount: e.target.value })
-                            }
+                            placeholder="5000"
+                            value={securityDeposit}
+                            onChange={(e) => setSecurityDeposit(e.target.value)}
+                        />
+                        <Input
+                            label="Total Beds"
+                            type="number"
+                            min={1}
+                            max={20}
+                            required
+                            value={totalBeds}
+                            onChange={(e) => setTotalBeds(e.target.value)}
                         />
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2">
+                    {/* Room Amenities */}
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Room Features
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                            {ROOM_AMENITY_OPTIONS.map((item) => {
+                                const selected = roomAmenities.includes(item);
+                                return (
+                                    <button
+                                        key={item}
+                                        type="button"
+                                        onClick={() =>
+                                            toggleListValue(roomAmenities, setRoomAmenities, item)
+                                        }
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                                            selected
+                                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        {item}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Existing Retained Room Images */}
+                    {editingRoom && roomRetainedImages.length > 0 && (
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Existing Room WebP Photos
+                            </label>
+                            <div className="flex flex-wrap gap-2">
+                                {roomRetainedImages.map((url) => (
+                                    <div key={url} className="relative w-20 h-16">
+                                        <img
+                                            src={url}
+                                            alt="Existing room"
+                                            className="w-full h-full object-cover rounded-lg border border-slate-200"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setRoomRetainedImages((prev) =>
+                                                    prev.filter((u) => u !== url)
+                                                )
+                                            }
+                                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Upload Room Photos */}
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Upload Room Photos (Auto-converted to .webp)
+                        </label>
+                        <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 text-xs font-semibold text-indigo-700 cursor-pointer hover:bg-indigo-50">
+                            <ImagePlus className="w-4 h-4" />
+                            <span>Select Multiple Room Images</span>
+                            <input
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                    const files = Array.from(e.target.files || []);
+                                    setRoomNewFiles((prev) => [...prev, ...files].slice(0, 10));
+                                    e.target.value = '';
+                                }}
+                            />
+                        </label>
+
+                        {roomFilePreviews.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                {roomFilePreviews.map((item, index) => (
+                                    <div key={item.url} className="relative w-20 h-16">
+                                        <img
+                                            src={item.url}
+                                            alt="Room preview"
+                                            className="w-full h-full object-cover rounded-lg border border-indigo-200"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setRoomNewFiles((prev) =>
+                                                    prev.filter((_, i) => i !== index)
+                                                )
+                                            }
+                                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {editingRoom && (
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 pt-1">
+                            <input
+                                type="checkbox"
+                                checked={roomIsAvailable}
+                                onChange={(e) => setRoomIsAvailable(e.target.checked)}
+                                className="w-4 h-4 accent-indigo-600"
+                            />
+                            <span>Mark room open for new bookings</span>
+                        </label>
+                    )}
+
+                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setRoomModalPgId(null)}
+                            onClick={() => setRoomModalOpen(false)}
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" variant="primary">
-                            Add Room
+                        <Button type="submit" variant="primary" disabled={submitting}>
+                            {submitting
+                                ? 'Saving & Optimizing...'
+                                : editingRoom
+                                  ? 'Update Room'
+                                  : 'Add Room'}
                         </Button>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Modal 3: Delete Confirmation */}
+            <Modal
+                isOpen={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                title={
+                    deleteTarget?.type === 'PG'
+                        ? `Delete PG — ${deleteTarget.pg.name}`
+                        : `Delete Room ${deleteTarget?.room.roomNumber ?? ''}`
+                }
+            >
+                <div className="space-y-4">
+                    <p className="text-sm text-slate-600">
+                        {deleteTarget?.type === 'PG' ? (
+                            <>
+                                Are you sure you want to permanently delete{' '}
+                                <strong>{deleteTarget.pg.name}</strong> along with all its rooms and
+                                stored WebP photos?
+                            </>
+                        ) : (
+                            <>
+                                Are you sure you want to delete{' '}
+                                <strong>Room {deleteTarget?.room.roomNumber}</strong> and its stored
+                                WebP photos?
+                            </>
+                        )}
+                    </p>
+
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDeleteTarget(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="primary"
+                            onClick={handleConfirmDelete}
+                            disabled={Boolean(deletingId)}
+                            className="bg-rose-600 hover:bg-rose-700"
+                        >
+                            {deletingId ? 'Deleting...' : 'Yes, Delete'}
+                        </Button>
+                    </div>
+                </div>
             </Modal>
         </div>
     );

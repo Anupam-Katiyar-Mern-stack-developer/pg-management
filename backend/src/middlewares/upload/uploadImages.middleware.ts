@@ -18,4 +18,4 @@ const upload = multer({
     },
 });
 
-export const uploadMultipleImages=upload.array('image',10);
+export const uploadMultipleImages=upload.array('images',10);

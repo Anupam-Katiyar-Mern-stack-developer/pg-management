@@ -2,11 +2,11 @@
 import morgan from 'morgan';
 import express, { Request, Response } from 'express';
 import cors from 'cors';
-import authRoutes from "./routes/auth/auth.routes";
 import cookieParser from 'cookie-parser';
 
-
+import authRoutes from "./routes/auth/auth.routes";
 import superAdminRoutes from './routes/superAdmin/superAdmin.routes.js';
+import pgAdminRoutes from "./routes/pgAdmin/pgAdminProperties.routes";
 
 const app = express();
 
@@ -30,6 +30,7 @@ app.get('/', (req: Request, res: Response) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+app.use("/api/pg-admin/properties",pgAdminRoutes);
 
 
 

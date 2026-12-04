@@ -60,6 +60,7 @@ export const createPgPropertyController = async (
             property,
         });
     } catch (err: unknown) {
+        console.log(err)
         const error = err as { statusCode?: number; message?: string };
         return res
             .status(error.statusCode || 500)
