@@ -10,6 +10,7 @@ import { AllTenantsPage } from '../pages/super-admin/AllTenantsPage';
 import { SuperAdminTenantDetailsPage } from '../pages/super-admin/SuperAdminTenantDetailsPage';
 import { AdminSupportPage } from '../pages/super-admin/AdminSupportPage';
 import { SiteSettingsSeoPage } from '../pages/super-admin/SiteSettingsSeoPage';
+import { SuperAdminPropertyDetailsPage } from '../pages/super-admin/SuperAdminPropertyDetailsPage';
 
 export const superAdminRoutes: RouteObject[] = [
     {
@@ -23,6 +24,7 @@ export const superAdminRoutes: RouteObject[] = [
                     { path: 'dashboard', element: <SuperAdminDashboardPage /> },
                     { path: 'admins', element: <ManageAdminsPage /> },
                     { path: 'properties', element: <AllPropertiesPage /> },
+                    { path: 'properties/:propertyId', element: <SuperAdminPropertyDetailsPage /> },
                     { path: 'tenants', element: <AllTenantsPage /> },
                     { path: 'tenants/:id', element: <SuperAdminTenantDetailsPage /> },
                     { path: 'support', element: <AdminSupportPage /> },
