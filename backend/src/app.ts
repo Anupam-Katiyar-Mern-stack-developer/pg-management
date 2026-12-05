@@ -10,7 +10,7 @@ import pgAdminRoutes from "./routes/pgAdmin/pgAdminProperties.routes";
 import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
 import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
-
+import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
 
 const app = express();
 
@@ -42,6 +42,9 @@ app.use('/api/pg-admin/support', pgAdminSupportRoutes);
 app.use('/api/pg-admin/tickets', pgAdminTicketsRoutes);
 app.use('/api/tenant/tickets', tenantTicketsRoutes);
 
+
+// Public website settings (Navbar, Footer, Hero, SEO meta tags)
+app.use('/api/site-settings', publicSiteSettingsRoutes);
 
 
 

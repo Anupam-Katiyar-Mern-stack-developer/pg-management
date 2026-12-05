@@ -1,6 +1,6 @@
 // src/components/layout/TenantLayout.tsx
-import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
     Building2,
     Home,
@@ -9,6 +9,8 @@ import {
     LogOut,
     type LucideIcon,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useSiteSettings } from '../../context/SiteSettingsContext';
 
 interface TenantNavItem {
     label: string;
@@ -29,25 +31,56 @@ const TENANT_NAV_ITEMS: readonly TenantNavItem[] = [
 ];
 
 export const TenantLayout: React.FC<TenantLayoutProps> = ({
-    tenantName = 'Tenant',
-    roomLabel = 'Room 101 • Bed A',
+    tenantName,
+    roomLabel = 'Tenant Portal',
     onLogout,
 }) => {
+    const { user, logout, refreshUser } = useAuth();
+    const { settings } = useSiteSettings();
+    const navigate = useNavigate();
+
+    const brandName = settings?.branding?.siteName || 'StayFlow';
+    const brandLogo = settings?.branding?.logoUrl;
+    const activeTenantName = user?.name || tenantName || 'Tenant';
+
+    useEffect(() => {
+        refreshUser?.();
+    }, [refreshUser]);
+
+    const handleLogout = async () => {
+        if (onLogout) {
+            onLogout();
+            return;
+        }
+        await logout();
+        navigate('/login', { replace: true });
+    };
+
     return (
         <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 pb-16 md:pb-0">
             {/* Top Header */}
             <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-                <div className="max-w-4xl mx-auto px-4 h-full flex items-center justify-between">
-                    {/* Brand + Room Info */}
-                    <div className="flex items-center gap-2.5">
-                        <span className="p-1.5 rounded-lg bg-indigo-600 text-white">
-                            <Building2 className="w-4 h-4" />
-                        </span>
-                        <div className="leading-tight">
-                            <p className="text-sm font-bold text-slate-900">StayFlow</p>
-                            <p className="text-[11px] text-slate-500">{roomLabel}</p>
+                <div className="max-w-4xl mx-auto px-4 h-full flex items-center justify-between gap-3">
+                    {/* Dynamic Brand + Room Info */}
+                    <Link to="/tenant" className="flex items-center gap-2.5 min-w-0">
+                        {brandLogo ? (
+                            <img
+                                src={brandLogo}
+                                alt={brandName}
+                                className="h-8 w-8 rounded-lg object-contain shrink-0"
+                            />
+                        ) : (
+                            <span className="p-1.5 rounded-lg bg-indigo-600 text-white shrink-0">
+                                <Building2 className="w-4 h-4" />
+                            </span>
+                        )}
+                        <div className="leading-tight min-w-0">
+                            <p className="text-sm font-bold text-slate-900 truncate">
+                                {brandName}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">{roomLabel}</p>
                         </div>
-                    </div>
+                    </Link>
 
                     {/* Desktop Nav Links */}
                     <nav className="hidden md:flex items-center gap-1">
@@ -57,10 +90,12 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
                                 <NavLink
                                     key={item.to}
                                     to={item.to}
+                                    end={item.to === '/tenant'}
                                     className={({ isActive }: { isActive: boolean }) =>
-                                        `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${isActive
-                                            ? 'bg-indigo-50 text-indigo-700'
-                                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                        `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                            isActive
+                                                ? 'bg-indigo-50 text-indigo-700'
+                                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                                         }`
                                     }
                                 >
@@ -73,12 +108,17 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
 
                     {/* Profile + Logout */}
                     <div className="flex items-center gap-2.5">
-                        <span className="hidden sm:inline text-sm font-medium text-slate-700">
-                            {tenantName}
-                        </span>
+                        <div className="hidden sm:flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center justify-center">
+                                {activeTenantName.charAt(0).toUpperCase()}
+                            </span>
+                            <span className="text-sm font-medium text-slate-700">
+                                {activeTenantName}
+                            </span>
+                        </div>
                         <button
                             type="button"
-                            onClick={onLogout}
+                            onClick={handleLogout}
                             className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                             aria-label="Log out"
                             title="Log out"
@@ -102,8 +142,12 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
                         <NavLink
                             key={item.to}
                             to={item.to}
+                            end={item.to === '/tenant'}
                             className={({ isActive }: { isActive: boolean }) =>
-                                `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${isActive ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'
+                                `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                                    isActive
+                                        ? 'text-indigo-600'
+                                        : 'text-slate-500 hover:text-slate-800'
                                 }`
                             }
                         >

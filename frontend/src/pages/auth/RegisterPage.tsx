@@ -12,13 +12,21 @@ import {
     EyeOff,
     AlertCircle,
     ShieldCheck,
+    PauseCircle,
 } from 'lucide-react';
 import { Button, Card, Input } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
+import { useSiteSettings } from '../../context/SiteSettingsContext';
 
 export const RegisterPage: React.FC = () => {
     const navigate = useNavigate();
     const { registerAdmin } = useAuth();
+    const { settings } = useSiteSettings();
+
+    const brandName = settings?.branding?.siteName || 'StayFlow';
+    const brandLogo = settings?.branding?.logoUrl;
+    const isRegistrationOpen = settings?.platform?.allowAdminRegistration ?? true;
+    const defaultPgLimit = settings?.platform?.defaultAllowedPgCount ?? 1;
 
     const [form, setForm] = useState({
         name: '',
@@ -75,19 +83,72 @@ export const RegisterPage: React.FC = () => {
         }
     };
 
+    // Agar Super Admin ne new PG Admin registrations pause kar rakhi hain
+    if (!isRegistrationOpen) {
+        return (
+            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10 bg-slate-50">
+                <Card padding="lg" className="w-full max-w-md text-center space-y-4">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                        <PauseCircle className="w-6 h-6" />
+                    </div>
+                    <h1 className="text-xl font-bold text-slate-900">
+                        PG Owner Registrations Paused
+                    </h1>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        New PG Admin onboarding on <strong>{brandName}</strong> is currently
+                        paused by the platform administrator. Please reach out to support for
+                        manual onboarding.
+                    </p>
+
+                    {(settings?.contact?.supportEmail || settings?.contact?.supportPhone) && (
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
+                            {settings.contact.supportEmail && (
+                                <p>Email: {settings.contact.supportEmail}</p>
+                            )}
+                            {settings.contact.supportPhone && (
+                                <p>Phone: {settings.contact.supportPhone}</p>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="pt-2 flex justify-center gap-3">
+                        <Link to="/">
+                            <Button variant="outline" size="sm">
+                                Back to Home
+                            </Button>
+                        </Link>
+                        <Link to="/login">
+                            <Button variant="primary" size="sm">
+                                Go to Login
+                            </Button>
+                        </Link>
+                    </div>
+                </Card>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10 bg-slate-50">
             <Card padding="lg" className="w-full max-w-lg space-y-6">
-                {/* Header */}
+                {/* Dynamic Brand Header */}
                 <div className="text-center space-y-1.5">
-                    <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center mx-auto">
-                        <Building2 className="w-5 h-5" />
-                    </div>
+                    {brandLogo ? (
+                        <img
+                            src={brandLogo}
+                            alt={brandName}
+                            className="w-12 h-12 rounded-xl object-contain mx-auto"
+                        />
+                    ) : (
+                        <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center mx-auto">
+                            <Building2 className="w-5 h-5" />
+                        </div>
+                    )}
                     <h1 className="text-2xl font-bold text-slate-900">
                         Register as PG Admin
                     </h1>
                     <p className="text-sm text-slate-500">
-                        List your PG on StayFlow, manage rooms, tenants, and monthly rent.
+                        List your PG on {brandName}, manage rooms, tenants, and monthly rent.
                     </p>
                 </div>
 
@@ -200,7 +261,9 @@ export const RegisterPage: React.FC = () => {
                     <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200/70 px-3 py-2.5 rounded-xl">
                         <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
                         <span>
-                            Your PG listing will go live after quick verification by Super Admin.
+                            Your PG listing will go live after quick verification by Super Admin
+                            (Starter plan includes up to {defaultPgLimit}{' '}
+                            {defaultPgLimit === 1 ? 'PG property' : 'PG properties'}).
                         </span>
                     </div>
 

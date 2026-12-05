@@ -5,13 +5,17 @@ import { RouterProvider } from 'react-router-dom';
 import { store } from './store';
 import { AuthProvider } from './context/AuthContext';
 import { router } from './routes';
+import { SiteSettingsProvider } from './context/SiteSettingsContext';
 
 export const App: React.FC = () => {
   return (
+    // Redux <Provider store={store}> ke andar wrap karo:
     <Provider store={store}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
+      <SiteSettingsProvider>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </SiteSettingsProvider>
     </Provider>
   );
 };

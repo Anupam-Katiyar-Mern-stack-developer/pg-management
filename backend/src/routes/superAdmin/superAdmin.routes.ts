@@ -10,6 +10,8 @@ import { updatePgAdminPermissionsController } from '../../controllers/superAdmin
 import superAdminTenantsRoutes from './superAdminTenants.routes.js';
 import superAdminPropertiesRoutes from './superAdminProperties.routes.js';
 import superAdminSupportRoutes from './superAdminSupport.routes.js';
+import superAdminSettingsRoutes from './superAdminSettings.routes.js';
+
 const router = Router();
 
 router.use(verifyToken, authorizeRoles('SUPER_ADMIN'));
@@ -28,5 +30,9 @@ router.use('/tenants', superAdminTenantsRoutes);
 router.use('/properties', superAdminPropertiesRoutes);
 
 router.use('/support', superAdminSupportRoutes);
+
+
+router.use('/settings', superAdminSettingsRoutes);
+
 
 export default router;

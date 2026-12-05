@@ -1,13 +1,11 @@
 // src/pages/auth/LoginPage.tsx
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-
-import { Building2, Mail, Lock } from 'lucide-react';
+import { Building2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { Button, Card, Input } from '../../components/common';
 import { SEO } from '../../components/shared';
-import { useAuth, type AuthUser, type UserRole } from '../../context/AuthContext';
-
-
+import { useAuth, type UserRole } from '../../context/AuthContext';
+import { useSiteSettings } from '../../context/SiteSettingsContext';
 
 const ROLE_REDIRECT: Record<UserRole, string> = {
     SUPER_ADMIN: '/super-admin/dashboard',
@@ -15,23 +13,24 @@ const ROLE_REDIRECT: Record<UserRole, string> = {
     TENANT: '/tenant/dashboard',
 };
 
-
-
 export const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const { login } = useAuth();
+    const { settings } = useSiteSettings();
+
+    const brandName = settings?.branding?.siteName || 'StayFlow';
+    const brandTagline = settings?.branding?.tagline || '';
+    const brandLogo = settings?.branding?.logoUrl;
+    const allowAdminRegistration = settings?.platform?.allowAdminRegistration ?? true;
 
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
+    const [showPassword, setShowPassword] = useState<boolean>(false);
     const [error, setError] = useState<string>('');
     const [loading, setLoading] = useState<boolean>(false);
 
-
-
-
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
         setError('');
 
         if (!email.trim() || !password.trim()) {
@@ -45,13 +44,13 @@ export const LoginPage: React.FC = () => {
             // AuthContext ke through login API call
             const user = await login({
                 email: email.trim(),
-                password: password,
+                password,
             });
+
             // User ke role ke according dashboard open
             navigate(ROLE_REDIRECT[user.role], {
                 replace: true,
             });
-
         } catch (err) {
             setError(
                 err instanceof Error
@@ -63,29 +62,41 @@ export const LoginPage: React.FC = () => {
         }
     };
 
-
-
-
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 py-12">
             <SEO
-                title="Log in"
-                description="Log in to your StayFlow account to manage your PG, rent invoices, or support tickets."
+                title={`Log in — ${brandName}`}
+                description={`Log in to your ${brandName} account to manage your PG, rent invoices, or support tickets.`}
             />
 
-            {/* Brand */}
-            <Link to="/" className="flex items-center gap-2 font-bold text-xl text-slate-900 mb-6">
-                <span className="p-2 rounded-xl bg-indigo-600 text-white">
-                    <Building2 className="w-5 h-5" />
-                </span>
-                <span>StayFlow</span>
+            {/* Dynamic Brand Logo, Name & Tagline */}
+            <Link to="/" className="flex flex-col items-center gap-1.5 mb-6 group">
+                <div className="flex items-center gap-2.5 font-bold text-xl text-slate-900">
+                    {brandLogo ? (
+                        <img
+                            src={brandLogo}
+                            alt={brandName}
+                            className="h-9 w-9 rounded-xl object-contain"
+                        />
+                    ) : (
+                        <span className="p-2 rounded-xl bg-indigo-600 text-white">
+                            <Building2 className="w-5 h-5" />
+                        </span>
+                    )}
+                    <span className="group-hover:text-indigo-600 transition-colors">
+                        {brandName}
+                    </span>
+                </div>
+                {brandTagline && (
+                    <p className="text-xs text-slate-500 text-center">{brandTagline}</p>
+                )}
             </Link>
 
             <Card padding="lg" className="w-full max-w-md space-y-5">
                 <div className="text-center">
                     <h1 className="text-xl font-bold text-slate-900">Welcome back</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Sign in to continue to your dashboard
+                        Sign in to continue to your {brandName} dashboard
                     </p>
                 </div>
 
@@ -99,16 +110,31 @@ export const LoginPage: React.FC = () => {
                         onChange={(e) => setEmail(e.target.value)}
                         disabled={loading}
                     />
-                    <Input
-                        label="Password"
-                        type="password"
-                        placeholder="••••••••"
-                        leftIcon={<Lock className="w-4 h-4" />}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        error={error}
-                        disabled={loading}
-                    />
+                    <div className="relative">
+                        <Input
+                            label="Password"
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="••••••••"
+                            leftIcon={<Lock className="w-4 h-4" />}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            error={error}
+                            disabled={loading}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                            aria-label="Toggle password visibility"
+                        >
+                            {showPassword ? (
+                                <EyeOff className="w-4 h-4" />
+                            ) : (
+                                <Eye className="w-4 h-4" />
+                            )}
+                        </button>
+                    </div>
+
                     <Button
                         type="submit"
                         variant="primary"
@@ -120,13 +146,20 @@ export const LoginPage: React.FC = () => {
                     </Button>
                 </form>
 
-                {/* Quick Demo Switcher */}
-                <div className="pt-4 border-t border-slate-100">
-                    <p className="text-xs font-medium text-slate-400 text-center uppercase tracking-wider mb-3">
-                        Quick Demo Access
-                    </p>
-
-                </div>
+                {/* Dynamic PG Owner Registration Link */}
+                {allowAdminRegistration && (
+                    <div className="pt-4 border-t border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">
+                            Own a PG or Hostel?{' '}
+                            <Link
+                                to="/register"
+                                className="font-semibold text-indigo-600 hover:underline"
+                            >
+                                Register as PG Admin
+                            </Link>
+                        </p>
+                    </div>
+                )}
             </Card>
 
             <p className="mt-5 text-xs text-slate-500">
