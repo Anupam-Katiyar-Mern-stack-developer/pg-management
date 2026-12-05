@@ -8,18 +8,25 @@ import { rejectPgAdminController } from '../../controllers/superAdmin/rejectPgAd
 import { togglePgAdminStatusController } from '../../controllers/superAdmin/togglePgAdminStatus.controller.js';
 import { updatePgAdminPermissionsController } from '../../controllers/superAdmin/updatePgAdminPermissions.controller.js';
 import superAdminTenantsRoutes from './superAdminTenants.routes.js';
-
+import superAdminPropertiesRoutes from './superAdminProperties.routes.js';
+import superAdminSupportRoutes from './superAdminSupport.routes.js';
 const router = Router();
 
 router.use(verifyToken, authorizeRoles('SUPER_ADMIN'));
 
+// PG Admins Management
 router.get('/admins', getAllPgAdminsController);
 router.patch('/admins/:adminId/approve', approvePgAdminController);
 router.patch('/admins/:adminId/reject', rejectPgAdminController);
 router.patch('/admins/:adminId/status', togglePgAdminStatusController);
 router.patch('/admins/:adminId/permissions', updatePgAdminPermissionsController);
 
-
+// All Tenants Management
 router.use('/tenants', superAdminTenantsRoutes);
+
+// All Hostels & PGs Management (Complaints, Block & Penalty)
+router.use('/properties', superAdminPropertiesRoutes);
+
+router.use('/support', superAdminSupportRoutes);
 
 export default router;

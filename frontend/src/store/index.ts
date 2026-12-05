@@ -7,12 +7,19 @@ import adminReducer from './slices/adminSlice';
 import adminLeadsReducer from './slices/admin/adminLeadsSlice';
 import adminInvoicesReducer from './slices/admin/adminInvoicesSlice';
 import adminTicketsReducer from './slices/admin/adminTicketsSlice';
+
+
 import adminSupportReducer from './slices/admin/adminSupportSlice';
 import pgDetailsReducer from './slices/pgDetailsSlice';
+import pgAdminPropertiesReducer from './slices/pgAdmin/properties.slice';
+import pgAdminSupportReducer from './slices/pgAdmin/support.slice';
 import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
+
+
 import superAdminTenantsReducer from './slices/superAdmin/tenants.slice';
 import superAdminPropertiesReducer from './slices/superAdmin/properties.slice';
-import pgAdminPropertiesReducer from './slices/pgAdmin/properties.slice';
+import superAdminSupportReducer from './slices/superAdmin/support.slice';
+
 
 export const store = configureStore({
   reducer: {
@@ -28,7 +35,9 @@ export const store = configureStore({
     manageAdmins: manageAdminsReducer,
     superAdminTenants: superAdminTenantsReducer,
     superAdminProperties: superAdminPropertiesReducer,
+    superAdminSupport: superAdminSupportReducer,
     pgAdminProperties: pgAdminPropertiesReducer,
+    pgAdminSupport: pgAdminSupportReducer,
   },
 });
 

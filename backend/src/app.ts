@@ -7,6 +7,10 @@ import cookieParser from 'cookie-parser';
 import authRoutes from "./routes/auth/auth.routes";
 import superAdminRoutes from './routes/superAdmin/superAdmin.routes.js';
 import pgAdminRoutes from "./routes/pgAdmin/pgAdminProperties.routes";
+import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
+import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
+import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
+
 
 const app = express();
 
@@ -31,6 +35,13 @@ app.get('/', (req: Request, res: Response) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use("/api/pg-admin/properties",pgAdminRoutes);
+// PG Admin -> Super Admin Support
+app.use('/api/pg-admin/support', pgAdminSupportRoutes);
+
+// Tenant <-> PG Admin Tickets
+app.use('/api/pg-admin/tickets', pgAdminTicketsRoutes);
+app.use('/api/tenant/tickets', tenantTicketsRoutes);
+
 
 
 
