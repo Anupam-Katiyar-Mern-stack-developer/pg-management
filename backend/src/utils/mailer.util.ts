@@ -85,3 +85,58 @@ export const sendAdminRejectionEmail = async (
         html,
     });
 }
+
+export interface TenantWelcomeEmailPayload {
+    toEmail: string;
+    tenantName: string;
+    loginId: string;
+    tempPassword: string;
+    monthlyRent: number;
+    securityDeposit: number;
+    bedLabel?: string | null;
+}
+
+export const sendTenantWelcomeEmail = async (
+    payload: TenantWelcomeEmailPayload
+): Promise<void> => {
+    const loginUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/login`;
+    const transporter = createTransporter();
+
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <h2 style="color: #4f46e5; margin-bottom: 8px;">Welcome to StayFlow!</h2>
+            <p style="color: #334155; font-size: 14px;">Hi <strong>${payload.tenantName}</strong>,</p>
+            <p style="color: #334155; font-size: 14px; line-height: 1.6;">
+                Your PG/Hostel tenant account has been created on <strong>StayFlow</strong>. Use the credentials below to log in to your tenant dashboard:
+            </p>
+            <div style="background-color: #f8fafc; padding: 14px 16px; border-radius: 8px; margin: 16px 0; font-size: 14px; color: #1e293b;">
+                <p style="margin: 4px 0;"><strong>Login ID:</strong> ${payload.loginId}</p>
+                <p style="margin: 4px 0;"><strong>Email:</strong> ${payload.toEmail}</p>
+                <p style="margin: 4px 0;"><strong>Temporary Password:</strong> ${payload.tempPassword}</p>
+                ${payload.bedLabel ? `<p style="margin: 4px 0;"><strong>Assigned Bed:</strong> ${payload.bedLabel}</p>` : ''}
+                <p style="margin: 4px 0;"><strong>Monthly Rent:</strong> ₹${payload.monthlyRent}</p>
+                <p style="margin: 4px 0;"><strong>Security Deposit:</strong> ₹${payload.securityDeposit}</p>
+            </div>
+            <a href="${loginUrl}" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #4f46e5; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px;">
+                Log In to Tenant Portal
+            </a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">
+                Please change your password after your first login.
+            </p>
+        </div>
+    `;
+
+    if (!transporter) {
+        console.log(
+            `📧 [DEV MAIL PREVIEW] Tenant Welcome Email to ${payload.toEmail} | Login ID: ${payload.loginId} | Pass: ${payload.tempPassword}`
+        );
+        return;
+    }
+
+    await transporter.sendMail({
+        from: `"StayFlow Support" <${process.env.SMTP_USER}>`,
+        to: payload.toEmail,
+        subject: 'Your StayFlow Tenant Account & Login Credentials',
+        html,
+    });
+};

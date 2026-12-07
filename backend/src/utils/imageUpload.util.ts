@@ -19,7 +19,7 @@ const getImageKitClient = (): ImageKit | null => {
 
 export const processAndUploadImages = async (
     files: Express.Multer.File[],
-    folder: 'pgs' | 'rooms'
+    folder: 'pgs' | 'rooms' | 'tenants'
 ): Promise<string[]> => {
     if (!files || files.length === 0) return [];
 

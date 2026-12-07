@@ -11,6 +11,7 @@ import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
 import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
+import tenantRegisterRoutes from "./routes/pgAdmin/pgAdminTenants.routes";
 
 const app = express();
 
@@ -34,13 +35,14 @@ app.get('/', (req: Request, res: Response) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/super-admin', superAdminRoutes);
-app.use("/api/pg-admin/properties",pgAdminRoutes);
+app.use("/api/pg-admin/properties", pgAdminRoutes);
 // PG Admin -> Super Admin Support
 app.use('/api/pg-admin/support', pgAdminSupportRoutes);
 
 // Tenant <-> PG Admin Tickets
 app.use('/api/pg-admin/tickets', pgAdminTicketsRoutes);
 app.use('/api/tenant/tickets', tenantTicketsRoutes);
+app.use("/api/tenant/register", tenantRegisterRoutes);
 
 
 // Public website settings (Navbar, Footer, Hero, SEO meta tags)
