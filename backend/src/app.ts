@@ -42,7 +42,7 @@ app.use('/api/pg-admin/support', pgAdminSupportRoutes);
 // Tenant <-> PG Admin Tickets
 app.use('/api/pg-admin/tickets', pgAdminTicketsRoutes);
 app.use('/api/tenant/tickets', tenantTicketsRoutes);
-app.use("/api/tenant/register", tenantRegisterRoutes);
+app.use("/api/pg-admin/tenants/", tenantRegisterRoutes);
 
 
 // Public website settings (Navbar, Footer, Hero, SEO meta tags)
