@@ -26,7 +26,7 @@ export const superAdminRoutes: RouteObject[] = [
                     { path: 'properties', element: <AllPropertiesPage /> },
                     { path: 'properties/:propertyId', element: <SuperAdminPropertyDetailsPage /> },
                     { path: 'tenants', element: <AllTenantsPage /> },
-                    { path: 'tenants/:id', element: <SuperAdminTenantDetailsPage /> },
+                    { path: 'tenants/:tenantId', element: <SuperAdminTenantDetailsPage /> },
                     { path: 'support', element: <AdminSupportPage /> },
                     { path: 'settings', element: <SiteSettingsSeoPage /> },
                 ],
