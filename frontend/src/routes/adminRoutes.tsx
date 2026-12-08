@@ -3,7 +3,7 @@ import type { RouteObject } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 import { AdminLayout } from '../components/layout';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
-import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import  PgAdminDashboardPage  from '../pages/admin/AdminDashboardPage';
 import { MyPropertiesPage } from '../pages/admin/MyPropertiesPage';
 import TenantsPage from '../pages/admin/TenantsPage';
 import TenantDetailsPage from '../pages/admin/TenantDetailsPage';
@@ -23,7 +23,7 @@ export const adminRoutes: RouteObject[] = [
                 element: <AdminLayout />,
                 children: [
                     { index: true, element: <Navigate to="/admin/dashboard" replace /> },
-                    { path: 'dashboard', element: <AdminDashboardPage /> },
+                    { path: 'dashboard', element: <PgAdminDashboardPage /> },
                     { path: 'properties', element: <MyPropertiesPage /> },
                     { path: 'tenants', element: <TenantsPage /> },
                     { path: 'tenants/:id', element: <TenantDetailsPage /> },
