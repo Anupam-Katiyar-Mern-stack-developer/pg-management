@@ -15,12 +15,13 @@ import pgAdminPropertiesReducer from './slices/pgAdmin/properties.slice';
 import pgAdminSupportReducer from './slices/pgAdmin/support.slice';
 import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
 import pgAdminTenantReducer from './slices/pgAdmin/pgAdminTenantSlice';
-
+import pgAdminDashboardReducer from './slices/pgAdmin/pgAdminDashboardSlice';
 
 import siteSettingsReducer from './slices/superAdmin/siteSettings.slice';
 import superAdminTenantsReducer from './slices/superAdmin/tenants.slice';
 import superAdminPropertiesReducer from './slices/superAdmin/properties.slice';
 import superAdminSupportReducer from './slices/superAdmin/support.slice';
+import superAdminDashboardReducer from './slices/superAdmin/superAdminDashboardSlice';
 
 
 export const store = configureStore({
@@ -34,13 +35,17 @@ export const store = configureStore({
     adminTickets: adminTicketsReducer,
     adminSupport: adminSupportReducer,
     pgDetails: pgDetailsReducer,
-    manageAdmins: manageAdminsReducer,
 
-    
+
+    manageAdmins: manageAdminsReducer,
     siteSettings: siteSettingsReducer,
     superAdminTenants: superAdminTenantsReducer,
     superAdminProperties: superAdminPropertiesReducer,
     superAdminSupport: superAdminSupportReducer,
+    superAdminDashboard: superAdminDashboardReducer,
+    
+
+    pgAdminDashboard: pgAdminDashboardReducer,
     pgAdminProperties: pgAdminPropertiesReducer,
     pgAdminSupport: pgAdminSupportReducer,
     pgAdminTenant: pgAdminTenantReducer,

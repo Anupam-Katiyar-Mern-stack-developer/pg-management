@@ -1,722 +1,629 @@
-// src/pages/admin/AdminDashboardPage.tsx
-import React, { useEffect, useState } from 'react';
-import {
-    Building2,
-    Users,
-    Headphones,
-    Plus,
-    Trash2,
-    Edit3,
-    Upload,
-    Mail,
-    Receipt,
-    CheckCircle2,
-} from 'lucide-react';
-import {
-    Badge,
-    Button,
-    Card,
-    Input,
-    Modal,
-    Select,
-    type SelectOption,
-} from '../../components/common';
-import { useAuth } from '../../context/AuthContext';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-    addAdminProperty,
-    addAdminTenant,
-    deleteAdminProperty,
-    deleteAdminTenant,
-    fetchAdminDashboardThunk,
-    raiseAdminSupportTicket,
-    updateAdminTenant,
-} from '../../store/slices/adminSlice';
-import type {
-    AdminPGItem,
-    AdminTenantItem,
-    AdminToSuperTicket,
-} from '../../services/admin.service';
+// src/pages/admin/PgAdminDashboardPage.tsx
+import React, { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { fetchPgAdminDashboardThunk } from '../../store/slices/pgAdmin/pgAdminDashboardSlice';
+import type { AppDispatch, RootState } from '../../store';
 
-type AdminTab = 'properties' | 'tenants' | 'invoicing' | 'support';
+type PropertySortMode = 'VACANCY' | 'REVENUE';
 
-const GENDER_OPTIONS: SelectOption[] = [
-    { label: 'Boys', value: 'Boys' },
-    { label: 'Girls', value: 'Girls' },
-    { label: 'Co-living', value: 'Co-living' },
-];
+const formatINR = (amount: number): string =>
+    `₹${Number(amount || 0).toLocaleString('en-IN')}`;
 
-const SUPPORT_CATEGORY_OPTIONS: SelectOption[] = [
-    { label: 'Tenant Creation / Mail Issue', value: 'TENANT_CREATION' },
-    { label: 'Login / Access Issue', value: 'LOGIN_ISSUE' },
-    { label: 'Billing / Plan Upgrade', value: 'BILLING' },
-    { label: 'Other', value: 'OTHER' },
-];
+const PgAdminDashboardPage: React.FC = () => {
+    const dispatch = useDispatch<AppDispatch>();
+    const navigate = useNavigate();
 
-export const AdminDashboardPage: React.FC = () => {
-    const { user } = useAuth();
-    const dispatch = useAppDispatch();
-    const { properties, tenants, supportTickets, loading } = useAppSelector(
-        (state) => state.admin
+    const { dashboard, loading, refreshing, error, lastFetchedAt } = useSelector(
+        (state: RootState) => state.pgAdminDashboard
     );
 
-    const permissions = user?.permissions ?? {
-        allowed_pg_count: 2,
-        can_use_invoicing: true,
-        can_use_ticketing: false,
-        can_use_online_payment: true,
-    };
-
-    const [activeTab, setActiveTab] = useState<AdminTab>('properties');
-
-    // Add PG Modal State
-    const [pgModalOpen, setPgModalOpen] = useState<boolean>(false);
-    const [pgForm, setPgForm] = useState({
-        name: '',
-        locality: '',
-        city: '',
-        gender: 'Boys' as AdminPGItem['gender'],
-        startingRent: '',
-        totalRooms: '',
-        vacantBeds: '',
-    });
-
-    // Add / Edit Tenant Modal State
-    const [tenantModalOpen, setTenantModalOpen] = useState<boolean>(false);
-    const [editingTenant, setEditingTenant] = useState<AdminTenantItem | null>(null);
-    const [tenantForm, setTenantForm] = useState({
-        name: '',
-        email: '',
-        phone: '',
-        pgName: 'Elevate Co-Living & PG',
-        roomNumber: '',
-        bedLabel: 'Bed A',
-        monthlyRent: '',
-        moveInDate: new Date().toISOString().split('T')[0],
-        idProofName: '',
-    });
-
-    // Support to Super Admin Modal State
-    const [supportModalOpen, setSupportModalOpen] = useState<boolean>(false);
-    const [supportForm, setSupportForm] = useState({
-        category: 'TENANT_CREATION' as AdminToSuperTicket['category'],
-        subject: '',
-        message: '',
-    });
+    const [propertySort, setPropertySort] = useState<PropertySortMode>('VACANCY');
 
     useEffect(() => {
-        dispatch(fetchAdminDashboardThunk());
+        dispatch(fetchPgAdminDashboardThunk({ silent: Boolean(dashboard) }));
     }, [dispatch]);
 
-    const pgLimitReached = properties.length >= permissions.allowed_pg_count;
-
-    const handleAddPG = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        dispatch(
-            addAdminProperty({
-                name: pgForm.name.trim(),
-                locality: pgForm.locality.trim(),
-                city: pgForm.city.trim(),
-                gender: pgForm.gender,
-                startingRent: Number(pgForm.startingRent),
-                totalRooms: Number(pgForm.totalRooms),
-                vacantBeds: Number(pgForm.vacantBeds),
-            })
-        );
-        setPgModalOpen(false);
-        setPgForm({
-            name: '',
-            locality: '',
-            city: '',
-            gender: 'Boys',
-            startingRent: '',
-            totalRooms: '',
-            vacantBeds: '',
-        });
-    };
-
-    const openCreateTenant = () => {
-        setEditingTenant(null);
-        setTenantForm({
-            name: '',
-            email: '',
-            phone: '',
-            pgName: properties[0]?.name || 'Elevate Co-Living & PG',
-            roomNumber: '',
-            bedLabel: 'Bed A',
-            monthlyRent: '',
-            moveInDate: new Date().toISOString().split('T')[0],
-            idProofName: '',
-        });
-        setTenantModalOpen(true);
-    };
-
-    const openEditTenant = (tenant: AdminTenantItem) => {
-        setEditingTenant(tenant);
-        setTenantForm({
-            name: tenant.name,
-            email: tenant.email,
-            phone: tenant.phone,
-            pgName: tenant.pgName,
-            roomNumber: tenant.roomNumber,
-            bedLabel: tenant.bedLabel,
-            monthlyRent: String(tenant.monthlyRent),
-            moveInDate: tenant.moveInDate,
-            idProofName: tenant.idProofName,
-        });
-        setTenantModalOpen(true);
-    };
-
-    const handleSaveTenant = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        if (editingTenant) {
-            dispatch(
-                updateAdminTenant({
-                    ...editingTenant,
-                    ...tenantForm,
-                    monthlyRent: Number(tenantForm.monthlyRent),
-                })
-            );
-        } else {
-            dispatch(
-                addAdminTenant({
-                    ...tenantForm,
-                    monthlyRent: Number(tenantForm.monthlyRent),
-                    idProofName: tenantForm.idProofName || 'id_proof_uploaded.pdf',
-                })
-            );
+    const sortedProperties = useMemo(() => {
+        if (!dashboard?.propertyBreakdown) return [];
+        const list = [...dashboard.propertyBreakdown];
+        if (propertySort === 'VACANCY') {
+            return list.sort((a, b) => b.availableBeds - a.availableBeds);
         }
-        setTenantModalOpen(false);
-    };
+        return list.sort((a, b) => b.expectedMonthlyRent - a.expectedMonthlyRent);
+    }, [dashboard?.propertyBreakdown, propertySort]);
 
-    const handleRaiseSupport = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        dispatch(
-            raiseAdminSupportTicket({
-                category: supportForm.category,
-                subject: supportForm.subject.trim(),
-                message: supportForm.message.trim(),
-            })
-        );
-        setSupportModalOpen(false);
-        setSupportForm({ category: 'TENANT_CREATION', subject: '', message: '' });
-    };
-
-    if (loading && properties.length === 0) {
+    // Shimmer Skeleton Loader
+    if (loading && !dashboard) {
         return (
-            <div className="space-y-6">
-                <div className="h-9 w-64 bg-slate-200 rounded-xl animate-pulse" />
-                <div className="h-64 bg-slate-100 rounded-2xl animate-pulse" />
+            <div className="min-h-screen bg-slate-50/80 p-4 md:p-8">
+                <div className="max-w-7xl mx-auto space-y-6 animate-pulse">
+                    <div className="h-44 rounded-3xl bg-slate-200/80" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="h-36 rounded-2xl bg-slate-200/70" />
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div className="lg:col-span-7 h-80 rounded-3xl bg-slate-200/70" />
+                        <div className="lg:col-span-5 h-80 rounded-3xl bg-slate-200/70" />
+                    </div>
+                </div>
             </div>
         );
     }
 
-    return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900">PG Admin Dashboard</h1>
-                    <p className="text-sm text-slate-500 mt-0.5">
-                        Manage your hostels, rooms, tenants, and reach out to Super Admin for help.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSupportModalOpen(true)}
-                        className="inline-flex items-center gap-1.5"
-                    >
-                        <Headphones className="w-4 h-4" />
-                        Contact Super Admin
-                    </Button>
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={openCreateTenant}
-                        className="inline-flex items-center gap-1.5"
-                    >
-                        <Plus className="w-4 h-4" />
-                        Register Tenant
-                    </Button>
-                </div>
-            </div>
-
-            {/* KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">My PGs (Limit)</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">
-                        {properties.length} / {permissions.allowed_pg_count}
-                    </p>
-                </Card>
-                <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Active Tenants</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">{tenants.length}</p>
-                </Card>
-                <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Vacant Beds</p>
-                    <p className="text-2xl font-bold text-emerald-600 mt-1">
-                        {properties.reduce((sum, p) => sum + p.vacantBeds, 0)}
-                    </p>
-                </Card>
-                <Card padding="md">
-                    <p className="text-xs font-medium text-slate-500">Super Admin Tickets</p>
-                    <p className="text-2xl font-bold text-indigo-600 mt-1">{supportTickets.length}</p>
-                </Card>
-            </div>
-
-            {/* Permission-Aware Tabs */}
-            <div className="border-b border-slate-200 flex gap-5 overflow-x-auto">
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('properties')}
-                    className={`pb-3 text-sm font-semibold border-b-2 flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'properties'
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
-                        }`}
-                >
-                    <Building2 className="w-4 h-4" />
-                    My PGs & Rooms ({properties.length})
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('tenants')}
-                    className={`pb-3 text-sm font-semibold border-b-2 flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'tenants'
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
-                        }`}
-                >
-                    <Users className="w-4 h-4" />
-                    Tenants ({tenants.length})
-                </button>
-
-                {/* Sirf tab dikhega jab Super Admin ne can_use_invoicing diya ho */}
-                {permissions.can_use_invoicing && (
+    // Error Fallback
+    if (error && !dashboard) {
+        return (
+            <div className="min-h-screen bg-slate-50/80 p-6 flex items-center justify-center">
+                <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl font-bold mb-4">
+                        !
+                    </div>
+                    <h2 className="text-lg font-bold text-slate-900">
+                        Unable to Load Dashboard
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1 mb-6">{error}</p>
                     <button
                         type="button"
-                        onClick={() => setActiveTab('invoicing')}
-                        className={`pb-3 text-sm font-semibold border-b-2 flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'invoicing'
-                                ? 'border-indigo-600 text-indigo-600'
-                                : 'border-transparent text-slate-500 hover:text-slate-800'
-                            }`}
+                        onClick={() => dispatch(fetchPgAdminDashboardThunk())}
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer"
                     >
-                        <Receipt className="w-4 h-4" />
-                        Invoicing
+                        Retry
                     </button>
-                )}
-
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('support')}
-                    className={`pb-3 text-sm font-semibold border-b-2 flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'support'
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
-                        }`}
-                >
-                    <Headphones className="w-4 h-4" />
-                    Super Admin Support ({supportTickets.length})
-                </button>
+                </div>
             </div>
+        );
+    }
 
-            {/* TAB 1: My PGs & Rooms */}
-            {activeTab === 'properties' && (
-                <div className="space-y-4">
-                    <div className="flex justify-end">
-                        <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={pgLimitReached}
-                            onClick={() => setPgModalOpen(true)}
-                            className="inline-flex items-center gap-1.5"
-                        >
-                            <Plus className="w-4 h-4" />
-                            {pgLimitReached ? 'PG Limit Reached' : 'Add New PG'}
-                        </Button>
-                    </div>
+    if (!dashboard) return null;
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {properties.map((pg) => (
-                            <Card key={pg.id} padding="md" className="space-y-3">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h3 className="font-bold text-slate-900">{pg.name}</h3>
-                                        <p className="text-xs text-slate-500">
-                                            {pg.locality}, {pg.city} • {pg.gender}
-                                        </p>
-                                    </div>
-                                    <Badge variant={pg.isApproved ? 'success' : 'warning'} size="sm" dot>
-                                        {pg.isApproved ? 'Live' : 'Pending Approval'}
-                                    </Badge>
-                                </div>
+    const { stats, vacantRooms, recentTenants } = dashboard;
 
-                                <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-100">
-                                    <span>
-                                        {pg.totalRooms} Rooms •{' '}
-                                        <span className="font-semibold text-emerald-600">
-                                            {pg.vacantBeds} Vacant Beds
-                                        </span>
-                                    </span>
-                                    <span className="font-semibold text-slate-900">
-                                        From ₹{pg.startingRent.toLocaleString('en-IN')}/mo
-                                    </span>
-                                </div>
+    // Radial SVG Ring Calculations
+    const ringRadius = 34;
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const clampedOccupancy = Math.min(
+        100,
+        Math.max(0, stats.properties.occupancyRate)
+    );
+    const ringOffset =
+        ringCircumference - (clampedOccupancy / 100) * ringCircumference;
 
-                                <div className="flex justify-end gap-2 pt-1">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => dispatch(deleteAdminProperty(pg.id))}
-                                        className="inline-flex items-center gap-1 text-rose-600"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                        Delete
-                                    </Button>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                </div>
-            )}
+    const collectionProgress =
+        stats.financials.expectedMonthlyRent > 0
+            ? Math.min(
+                  100,
+                  Math.round(
+                      (stats.financials.currentMonthCollected /
+                          stats.financials.expectedMonthlyRent) *
+                          100
+                  )
+              )
+            : 0;
 
-            {/* TAB 2: Tenants (Full CRUD + ID Proof) */}
-            {activeTab === 'tenants' && (
-                <Card padding="none" className="overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-sm">
-                            <thead>
-                                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                                    <th className="px-5 py-3.5">Login ID</th>
-                                    <th className="px-5 py-3.5">Tenant</th>
-                                    <th className="px-5 py-3.5">Room & Bed</th>
-                                    <th className="px-5 py-3.5">Rent</th>
-                                    <th className="px-5 py-3.5">ID Proof</th>
-                                    <th className="px-5 py-3.5 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {tenants.map((t) => (
-                                    <tr key={t.id} className="hover:bg-slate-50/60">
-                                        <td className="px-5 py-4 font-mono text-xs font-semibold text-indigo-700">
-                                            {t.loginId}
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <p className="font-semibold text-slate-900">{t.name}</p>
-                                            <p className="text-xs text-slate-500">
-                                                {t.email} • {t.phone}
-                                            </p>
-                                        </td>
-                                        <td className="px-5 py-4 text-slate-700">
-                                            Room {t.roomNumber} • {t.bedLabel}
-                                        </td>
-                                        <td className="px-5 py-4 font-semibold text-slate-900">
-                                            ₹{t.monthlyRent.toLocaleString('en-IN')}
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <Badge variant="success" size="sm">
-                                                {t.idProofName}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-5 py-4 text-right space-x-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => openEditTenant(t)}
-                                                className="inline-flex items-center gap-1"
-                                            >
-                                                <Edit3 className="w-3.5 h-3.5" />
-                                                Edit
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => dispatch(deleteAdminTenant(t.id))}
-                                                className="inline-flex items-center gap-1 text-rose-600"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                                Delete
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Card>
-            )}
+    return (
+        <div className="min-h-screen bg-slate-50/80 pb-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+                {/* Command Hero Header */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-6 md:p-8 shadow-lg">
+                    <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-cyan-500/15 blur-3xl" />
 
-            {/* TAB 3: Invoicing (Only visible if Super Admin enabled it) */}
-            {activeTab === 'invoicing' && permissions.can_use_invoicing && (
-                <Card padding="lg" className="text-center py-12 space-y-3">
-                    <Receipt className="w-10 h-10 text-indigo-600 mx-auto" />
-                    <h3 className="text-base font-bold text-slate-900">
-                        Monthly Rent Invoicing Active
-                    </h3>
-                    <p className="text-sm text-slate-500 max-w-md mx-auto">
-                        Generate move-in-date anchored rent invoices for all {tenants.length} active
-                        tenants in one click.
-                    </p>
-                    <Button variant="primary" size="sm">
-                        Generate This Month&apos;s Invoices
-                    </Button>
-                </Card>
-            )}
-
-            {/* TAB 4: Support to Super Admin */}
-            {activeTab === 'support' && (
-                <div className="space-y-3">
-                    {supportTickets.map((t) => (
-                        <Card key={t.id} padding="md" className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-slate-400">{t.id}</span>
-                                    <Badge variant="neutral" size="sm">
-                                        {t.category.replace('_', ' ')}
-                                    </Badge>
-                                </div>
-                                <Badge variant={t.status === 'RESOLVED' ? 'success' : 'warning'} size="sm" dot>
-                                    {t.status}
-                                </Badge>
+                    <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div className="space-y-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-medium text-indigo-200 ring-1 ring-white/10">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                <span>PG Operations Command</span>
                             </div>
-                            <h3 className="font-semibold text-slate-900">{t.subject}</h3>
-                            <p className="text-sm text-slate-600">{t.message}</p>
-                            {t.replyNote && (
-                                <p className="text-xs text-emerald-700 font-medium flex items-center gap-1 pt-2 border-t border-slate-100">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Super Admin Reply: {t.replyNote}
-                                </p>
+
+                            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+                                Property & Tenant Overview
+                            </h1>
+
+                            <p className="text-sm text-slate-300 max-w-2xl">
+                                Managing{' '}
+                                <span className="text-white font-semibold">
+                                    {stats.properties.totalProperties} PG Properties
+                                </span>
+                                ,{' '}
+                                <span className="text-white font-semibold">
+                                    {stats.properties.totalRooms} Rooms
+                                </span>
+                                , and{' '}
+                                <span className="text-white font-semibold">
+                                    {stats.tenants.active} Active Tenants
+                                </span>
+                                .
+                            </p>
+                        </div>
+
+                        {/* Quick Action Buttons */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            {lastFetchedAt && (
+                                <span className="text-xs text-slate-400 hidden xl:inline mr-1">
+                                    Synced{' '}
+                                    {new Date(lastFetchedAt).toLocaleTimeString('en-IN', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                    })}
+                                </span>
                             )}
-                        </Card>
-                    ))}
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    dispatch(fetchPgAdminDashboardThunk({ silent: true }))
+                                }
+                                disabled={refreshing}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white ring-1 ring-white/15 transition disabled:opacity-50 cursor-pointer"
+                            >
+                                <svg
+                                    className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                    />
+                                </svg>
+                                <span>{refreshing ? 'Syncing...' : 'Refresh'}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => navigate('/admin/properties')}
+                                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white ring-1 ring-white/15 transition cursor-pointer"
+                            >
+                                Manage PGs
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => navigate('/admin/tenants')}
+                                className="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
+                            >
+                                + Onboard Tenant
+                            </button>
+                        </div>
+                    </div>
                 </div>
-            )}
 
-            {/* Add PG Modal */}
-            <Modal isOpen={pgModalOpen} onClose={() => setPgModalOpen(false)} title="Add New PG">
-                <form onSubmit={handleAddPG} className="space-y-4">
-                    <Input
-                        label="PG Name"
-                        required
-                        value={pgForm.name}
-                        onChange={(e) => setPgForm({ ...pgForm, name: e.target.value })}
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                        <Input
-                            label="Locality"
-                            required
-                            value={pgForm.locality}
-                            onChange={(e) => setPgForm({ ...pgForm, locality: e.target.value })}
-                        />
-                        <Input
-                            label="City"
-                            required
-                            value={pgForm.city}
-                            onChange={(e) => setPgForm({ ...pgForm, city: e.target.value })}
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Select
-                            label="Gender"
-                            options={GENDER_OPTIONS}
-                            value={pgForm.gender}
-                            placeholder=""
-                            onChange={(e) =>
-                                setPgForm({ ...pgForm, gender: e.target.value as AdminPGItem['gender'] })
-                            }
-                        />
-                        <Input
-                            label="Starting Rent (₹)"
-                            type="number"
-                            required
-                            value={pgForm.startingRent}
-                            onChange={(e) => setPgForm({ ...pgForm, startingRent: e.target.value })}
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Input
-                            label="Total Rooms"
-                            type="number"
-                            required
-                            value={pgForm.totalRooms}
-                            onChange={(e) => setPgForm({ ...pgForm, totalRooms: e.target.value })}
-                        />
-                        <Input
-                            label="Vacant Beds"
-                            type="number"
-                            required
-                            value={pgForm.vacantBeds}
-                            onChange={(e) => setPgForm({ ...pgForm, vacantBeds: e.target.value })}
-                        />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => setPgModalOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button type="submit" variant="primary">
-                            Create PG
-                        </Button>
-                    </div>
-                </form>
-            </Modal>
+                {/* 4 Bento KPI Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* Card 1: Monthly Rent Run-Rate */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                    Monthly Rent Roll
+                                </span>
+                                <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                                    ₹
+                                </span>
+                            </div>
+                            <p className="text-2xl font-bold text-slate-900 mt-3">
+                                {formatINR(stats.financials.expectedMonthlyRent)}
+                            </p>
+                        </div>
 
-            {/* Register / Edit Tenant Modal */}
-            <Modal
-                isOpen={tenantModalOpen}
-                onClose={() => setTenantModalOpen(false)}
-                title={editingTenant ? 'Edit Tenant Details' : 'Register New Tenant'}
-            >
-                <form onSubmit={handleSaveTenant} className="space-y-4">
-                    {!editingTenant && (
-                        <div className="flex items-center gap-2 text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-xl">
-                            <Mail className="w-4 h-4 shrink-0" />
-                            <span>
-                                Login ID & credentials will be automatically emailed to the tenant upon
-                                registration.
+                        <div className="mt-4 space-y-1.5">
+                            <div className="flex justify-between text-[11px] font-medium">
+                                <span className="text-slate-500">
+                                    This Month: {formatINR(stats.financials.currentMonthCollected)}
+                                </span>
+                                <span className="text-indigo-600 font-semibold">
+                                    {collectionProgress}%
+                                </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                                    style={{ width: `${collectionProgress}%` }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Bed Occupancy Radial Gauge */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition flex items-center justify-between gap-4">
+                        <div>
+                            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                Bed Occupancy
+                            </span>
+                            <p className="text-2xl font-bold text-slate-900 mt-2">
+                                {stats.properties.occupiedBeds}{' '}
+                                <span className="text-sm font-normal text-slate-400">
+                                    / {stats.properties.totalBeds}
+                                </span>
+                            </p>
+                            <p className="text-xs font-semibold text-emerald-600 mt-1">
+                                {stats.properties.availableBeds} beds vacant
+                            </p>
+                        </div>
+
+                        <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                                <circle
+                                    cx="40"
+                                    cy="40"
+                                    r={ringRadius}
+                                    strokeWidth="7"
+                                    className="fill-none stroke-slate-100"
+                                />
+                                <circle
+                                    cx="40"
+                                    cy="40"
+                                    r={ringRadius}
+                                    strokeWidth="7"
+                                    strokeDasharray={ringCircumference}
+                                    strokeDashoffset={ringOffset}
+                                    strokeLinecap="round"
+                                    className="fill-none stroke-emerald-500 transition-all duration-700"
+                                />
+                            </svg>
+                            <span className="absolute text-xs font-bold text-slate-800">
+                                {clampedOccupancy}%
                             </span>
                         </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <Input
-                            label="Full Name"
-                            required
-                            value={tenantForm.name}
-                            onChange={(e) => setTenantForm({ ...tenantForm, name: e.target.value })}
-                        />
-                        <Input
-                            label="Phone"
-                            type="tel"
-                            required
-                            value={tenantForm.phone}
-                            onChange={(e) => setTenantForm({ ...tenantForm, phone: e.target.value })}
-                        />
                     </div>
 
-                    <Input
-                        label="Email Address"
-                        type="email"
-                        required
-                        value={tenantForm.email}
-                        onChange={(e) => setTenantForm({ ...tenantForm, email: e.target.value })}
-                    />
+                    {/* Card 3: Security Deposit Held */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                    Security Deposits
+                                </span>
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                                    Escrow Pool
+                                </span>
+                            </div>
+                            <p className="text-2xl font-bold text-slate-900 mt-3">
+                                {formatINR(stats.financials.totalSecurityDeposit)}
+                            </p>
+                        </div>
 
-                    <div className="grid grid-cols-3 gap-3">
-                        <Input
-                            label="Room No."
-                            required
-                            placeholder="204"
-                            value={tenantForm.roomNumber}
-                            onChange={(e) => setTenantForm({ ...tenantForm, roomNumber: e.target.value })}
-                        />
-                        <Input
-                            label="Bed Label"
-                            required
-                            placeholder="Bed A"
-                            value={tenantForm.bedLabel}
-                            onChange={(e) => setTenantForm({ ...tenantForm, bedLabel: e.target.value })}
-                        />
-                        <Input
-                            label="Rent (₹)"
-                            type="number"
-                            required
-                            value={tenantForm.monthlyRent}
-                            onChange={(e) => setTenantForm({ ...tenantForm, monthlyRent: e.target.value })}
-                        />
-                    </div>
-
-                    {/* ID Proof Upload */}
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                            Tenant ID Proof (Aadhaar / PAN / College ID)
-                        </label>
-                        <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 text-xs text-slate-600">
-                            <Upload className="w-4 h-4 text-indigo-600" />
-                            <span>
-                                {tenantForm.idProofName || 'Click to upload ID proof (PDF / JPG / PNG)'}
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span className="text-slate-500">Total Collected</span>
+                            <span className="font-semibold text-emerald-600">
+                                {formatINR(stats.financials.totalCollectedRevenue)}
                             </span>
-                            <input
-                                type="file"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                                className="hidden"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) setTenantForm({ ...tenantForm, idProofName: file.name });
-                                }}
-                            />
-                        </label>
+                        </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-1">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setTenantModalOpen(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button type="submit" variant="primary">
-                            {editingTenant ? 'Save Changes' : 'Register & Send Login Mail'}
-                        </Button>
-                    </div>
-                </form>
-            </Modal>
+                    {/* Card 4: Tenant Health & KYC Alert */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                    Tenant Roster
+                                </span>
+                                {stats.tenants.kycPending > 0 ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                                        {stats.tenants.kycPending} KYC Pending
+                                    </span>
+                                ) : (
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                                        100% KYC Done
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-2xl font-bold text-slate-900 mt-3">
+                                {stats.tenants.total}
+                            </p>
+                        </div>
 
-            {/* Contact Super Admin Modal */}
-            <Modal
-                isOpen={supportModalOpen}
-                onClose={() => setSupportModalOpen(false)}
-                title="Contact Super Admin Support"
-            >
-                <form onSubmit={handleRaiseSupport} className="space-y-4">
-                    <Select
-                        label="Issue Category"
-                        options={SUPPORT_CATEGORY_OPTIONS}
-                        value={supportForm.category}
-                        placeholder=""
-                        onChange={(e) =>
-                            setSupportForm({
-                                ...supportForm,
-                                category: e.target.value as AdminToSuperTicket['category'],
-                            })
-                        }
-                    />
-                    <Input
-                        label="Subject"
-                        required
-                        placeholder="e.g., Tenant login mail not delivered"
-                        value={supportForm.subject}
-                        onChange={(e) => setSupportForm({ ...supportForm, subject: e.target.value })}
-                    />
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                            Message
-                        </label>
-                        <textarea
-                            rows={3}
-                            required
-                            placeholder="Describe the issue clearly..."
-                            value={supportForm.message}
-                            onChange={(e) => setSupportForm({ ...supportForm, message: e.target.value })}
-                            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                        />
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-3 text-xs">
+                            <span className="text-emerald-600 font-semibold">
+                                {stats.tenants.active} Active
+                            </span>
+                            <span className="text-slate-300">•</span>
+                            <span className="text-rose-600 font-medium">
+                                {stats.tenants.blocked} Blocked
+                            </span>
+                        </div>
                     </div>
-                    <div className="flex justify-end gap-2">
-                        <Button
+                </div>
+
+                {/* Middle Split: Property Occupancy Matrix (7 cols) + Vacant Beds Board (5 cols) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {/* Property-Wise Occupancy & Yield Matrix */}
+                    <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-900">
+                                    Property Performance Matrix
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    Occupancy rate and monthly rent yield per PG
+                                </p>
+                            </div>
+
+                            <div className="inline-flex p-1 rounded-xl bg-slate-100 self-start">
+                                <button
+                                    type="button"
+                                    onClick={() => setPropertySort('VACANCY')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                        propertySort === 'VACANCY'
+                                            ? 'bg-white text-slate-900 shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    Most Vacant
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setPropertySort('REVENUE')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                        propertySort === 'REVENUE'
+                                            ? 'bg-white text-slate-900 shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    Top Yield
+                                </button>
+                            </div>
+                        </div>
+
+                        {sortedProperties.length === 0 ? (
+                            <div className="py-12 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+                                <p className="text-sm font-semibold text-slate-700">
+                                    No PG Properties Found
+                                </p>
+                                <p className="text-xs text-slate-400 mt-1 mb-4">
+                                    Add your first PG property and rooms to start tracking occupancy.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/admin/properties')}
+                                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition cursor-pointer"
+                                >
+                                    + Add PG Property
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {sortedProperties.map((pg) => (
+                                    <div
+                                        key={pg.id}
+                                        className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70 hover:border-indigo-200 transition"
+                                    >
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="font-bold text-slate-900 text-sm">
+                                                        {pg.name}
+                                                    </h3>
+                                                    {pg.pgType && (
+                                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700">
+                                                            {pg.pgType}
+                                                        </span>
+                                                    )}
+                                                    {!pg.isActive && (
+                                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200 text-slate-600">
+                                                            INACTIVE
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-slate-500 mt-0.5">
+                                                    {[pg.locality, pg.city]
+                                                        .filter(Boolean)
+                                                        .join(', ') || 'Location not specified'}{' '}
+                                                    • {pg.totalRooms} Rooms
+                                                </p>
+                                            </div>
+
+                                            <div className="sm:text-right">
+                                                <p className="text-sm font-bold text-slate-900">
+                                                    {formatINR(pg.expectedMonthlyRent)}
+                                                    <span className="text-xs font-normal text-slate-400">
+                                                        /mo
+                                                    </span>
+                                                </p>
+                                                <p className="text-xs font-medium text-emerald-600">
+                                                    {pg.availableBeds} of {pg.totalBeds} beds free
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Occupancy Progress Bar */}
+                                        <div className="mt-3 flex items-center gap-3">
+                                            <div className="flex-1 h-2 bg-slate-200/80 rounded-full overflow-hidden">
+                                                <div
+                                                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500"
+                                                    style={{ width: `${pg.occupancyRate}%` }}
+                                                />
+                                            </div>
+                                            <span className="text-xs font-bold text-slate-700 w-10 text-right">
+                                                {pg.occupancyRate}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Ready-to-Fill Vacant Rooms Board */}
+                    <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <h2 className="text-base font-bold text-slate-900">
+                                        Vacant Beds Ready
+                                    </h2>
+                                    <p className="text-xs text-slate-500">
+                                        Rooms available for immediate check-in
+                                    </p>
+                                </div>
+                                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                                    {stats.properties.availableBeds} Beds
+                                </span>
+                            </div>
+
+                            {vacantRooms.length === 0 ? (
+                                <div className="py-12 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+                                    <p className="text-sm font-semibold text-slate-700">
+                                        100% Full House!
+                                    </p>
+                                    <p className="text-xs text-slate-400 mt-1">
+                                        All beds across your active rooms are currently occupied.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                                    {vacantRooms.map((room) => (
+                                        <div
+                                            key={room.id}
+                                            className="p-3.5 rounded-2xl border border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/30 transition flex items-center justify-between gap-3"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-bold text-sm text-slate-900">
+                                                        Room {room.roomNumber}
+                                                    </span>
+                                                    <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">
+                                                        Floor {room.floorNumber} • {room.roomType}
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-slate-500 truncate mt-0.5">
+                                                    {room.pgName} •{' '}
+                                                    <span className="font-semibold text-slate-700">
+                                                        {formatINR(room.rentAmount)}/bed
+                                                    </span>
+                                                </p>
+                                            </div>
+
+                                            <div className="shrink-0 text-right">
+                                                <span className="inline-block px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                                                    {room.availableBeds} Free
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <button
                             type="button"
-                            variant="outline"
-                            onClick={() => setSupportModalOpen(false)}
+                            onClick={() => navigate('/admin/tenants')}
+                            className="mt-5 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
                         >
-                            Cancel
-                        </Button>
-                        <Button type="submit" variant="primary">
-                            Send to Super Admin
-                        </Button>
+                            Assign Tenant to Vacant Bed →
+                        </button>
                     </div>
-                </form>
-            </Modal>
+                </div>
+
+                {/* Bottom Section: Recent Tenant Onboardings */}
+                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h2 className="text-base font-bold text-slate-900">
+                                Recently Onboarded Tenants
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                                Click any tenant row to inspect full profile, payment ledger & ID proof
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate('/admin/tenants')}
+                            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 self-start sm:self-auto cursor-pointer"
+                        >
+                            View All Tenants ({stats.tenants.total}) →
+                        </button>
+                    </div>
+
+                    {recentTenants.length === 0 ? (
+                        <div className="py-10 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+                            <p className="text-sm font-medium text-slate-600">
+                                No tenants onboarded yet.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400">
+                                        <th className="py-3 px-4">Tenant</th>
+                                        <th className="py-3 px-4">PG / Room & Bed</th>
+                                        <th className="py-3 px-4">Monthly Rent</th>
+                                        <th className="py-3 px-4">KYC Status</th>
+                                        <th className="py-3 px-4">Joined</th>
+                                        <th className="py-3 px-4 text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {recentTenants.map((tenant) => (
+                                        <tr
+                                            key={tenant.id}
+                                            onClick={() =>
+                                                navigate(`/admin/tenants/${tenant.id}`)
+                                            }
+                                            className="hover:bg-slate-50/90 transition cursor-pointer"
+                                        >
+                                            <td className="py-3.5 px-4">
+                                                <p className="font-semibold text-slate-900">
+                                                    {tenant.name}
+                                                </p>
+                                                <p className="text-xs font-mono text-indigo-600">
+                                                    {tenant.loginId} • {tenant.phone}
+                                                </p>
+                                            </td>
+                                            <td className="py-3.5 px-4 text-xs text-slate-600">
+                                                <span className="font-medium text-slate-800">
+                                                    {tenant.pgName || 'Unassigned'}
+                                                </span>
+                                                {tenant.roomNumber &&
+                                                    ` • Room ${tenant.roomNumber}`}
+                                                {tenant.bedLabel && ` (${tenant.bedLabel})`}
+                                            </td>
+                                            <td className="py-3.5 px-4 font-bold text-slate-900">
+                                                {formatINR(tenant.monthlyRent)}
+                                            </td>
+                                            <td className="py-3.5 px-4">
+                                                {tenant.hasKycDoc ? (
+                                                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                                                        ID Uploaded
+                                                    </span>
+                                                ) : (
+                                                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700">
+                                                        Pending ID
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-xs text-slate-500">
+                                                {tenant.joiningDate}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-right">
+                                                <span
+                                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                                        tenant.status === 'ACTIVE'
+                                                            ? 'bg-emerald-50 text-emerald-700'
+                                                            : 'bg-rose-50 text-rose-700'
+                                                    }`}
+                                                >
+                                                    {tenant.status}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
         </div>
     );
 };
+
+export default PgAdminDashboardPage;
