@@ -11,7 +11,7 @@ import superAdminTenantsRoutes from './superAdminTenants.routes.js';
 import superAdminPropertiesRoutes from './superAdminProperties.routes.js';
 import superAdminSupportRoutes from './superAdminSupport.routes.js';
 import superAdminSettingsRoutes from './superAdminSettings.routes.js';
-
+import superAdminDashboardRoutes from "./superAdminDashboard.routes.js"
 const router = Router();
 
 router.use(verifyToken, authorizeRoles('SUPER_ADMIN'));
@@ -34,5 +34,6 @@ router.use('/support', superAdminSupportRoutes);
 
 router.use('/settings', superAdminSettingsRoutes);
 
+router.use("/dashboard", superAdminDashboardRoutes);
 
 export default router;

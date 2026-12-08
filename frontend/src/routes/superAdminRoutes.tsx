@@ -3,7 +3,7 @@ import type { RouteObject } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 import { AdminLayout } from '../components/layout';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
-import { SuperAdminDashboardPage } from '../pages/super-admin/SuperAdminDashboardPage';
+import  SuperAdminDashboardPage  from '../pages/super-admin/SuperAdminDashboardPage';
 import { ManageAdminsPage } from '../pages/super-admin/ManageAdminsPage';
 import { AllPropertiesPage } from '../pages/super-admin/AllPropertiesPage';
 import { AllTenantsPage } from '../pages/super-admin/AllTenantsPage';
