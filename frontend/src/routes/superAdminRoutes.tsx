@@ -11,6 +11,7 @@ import { SuperAdminTenantDetailsPage } from '../pages/super-admin/SuperAdminTena
 import { AdminSupportPage } from '../pages/super-admin/AdminSupportPage';
 import { SiteSettingsSeoPage } from '../pages/super-admin/SiteSettingsSeoPage';
 import { SuperAdminPropertyDetailsPage } from '../pages/super-admin/SuperAdminPropertyDetailsPage';
+import SuperAdminProfilePage from '../pages/super-admin/SuperAdminProfilePage';
 
 export const superAdminRoutes: RouteObject[] = [
     {
@@ -29,6 +30,7 @@ export const superAdminRoutes: RouteObject[] = [
                     { path: 'tenants/:tenantId', element: <SuperAdminTenantDetailsPage /> },
                     { path: 'support', element: <AdminSupportPage /> },
                     { path: 'settings', element: <SiteSettingsSeoPage /> },
+                    { path: 'Profile-settings', element: <SuperAdminProfilePage /> },
                 ],
             },
         ],

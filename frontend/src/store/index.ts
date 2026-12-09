@@ -25,7 +25,7 @@ import superAdminTenantsReducer from './slices/superAdmin/tenants.slice';
 import superAdminPropertiesReducer from './slices/superAdmin/properties.slice';
 import superAdminSupportReducer from './slices/superAdmin/support.slice';
 import superAdminDashboardReducer from './slices/superAdmin/superAdminDashboardSlice';
-
+import superAdminProfileReducer from './slices/superAdmin/superAdminProfileSlice';
 
 export const store = configureStore({
   reducer: {
@@ -46,7 +46,7 @@ export const store = configureStore({
     superAdminProperties: superAdminPropertiesReducer,
     superAdminSupport: superAdminSupportReducer,
     superAdminDashboard: superAdminDashboardReducer,
-    
+    superAdminProfile: superAdminProfileReducer,
 
     pgAdminDashboard: pgAdminDashboardReducer,
     pgAdminProperties: pgAdminPropertiesReducer,

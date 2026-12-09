@@ -11,7 +11,7 @@ import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
 import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import pgAdminDashboardRoutes from "./routes/pgAdmin/pgAdminDashboard.routes.js";
 import pgAdminProfileRoutes from "./routes/pgAdmin/pgAdminProfile.routes"
-
+import superAdminProfileRoutes from './routes/superAdmin/superAdminProfile.routes.js';
 
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
@@ -40,6 +40,7 @@ app.get('/', (req: Request, res: Response) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use("/api/pg-admin/properties", pgAdminRoutes);
+app.use('/api/super-admin/profile', superAdminProfileRoutes);
 // PG Admin -> Super Admin Support
 app.use('/api/pg-admin/support', pgAdminSupportRoutes);
 // Tenant <-> PG Admin Tickets
