@@ -13,6 +13,7 @@ import { AdminInvoicesPage } from '../pages/admin/AdminInvoicesPage';
 import { AdminTenantTicketsPage } from '../pages/admin/AdminTenantTicketsPage';
 import { AccountSettingsPage } from '../pages/shared/AccountSettingsPage';
 import { SuperAdminSupportPage } from '../pages/admin/SuperAdminSupportPage';
+import PgAdminProfilePage from '../pages/admin/PgAdminProfilePage';
 
 export const adminRoutes: RouteObject[] = [
     {
@@ -32,7 +33,7 @@ export const adminRoutes: RouteObject[] = [
                     { path: 'invoices', element: <AdminInvoicesPage /> },
                     { path: 'tickets', element: <AdminTenantTicketsPage /> },
                     { path: 'support', element: <SuperAdminSupportPage /> },
-                    { path: 'profile-settings', element: <AccountSettingsPage /> },
+                    { path: 'profile-settings', element: <PgAdminProfilePage /> },
                 ],
             },
         ],

@@ -10,7 +10,7 @@ import pgAdminRoutes from "./routes/pgAdmin/pgAdminProperties.routes";
 import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
 import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import pgAdminDashboardRoutes from "./routes/pgAdmin/pgAdminDashboard.routes.js";
-
+import pgAdminProfileRoutes from "./routes/pgAdmin/pgAdminProfile.routes"
 
 
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
@@ -47,6 +47,8 @@ app.use('/api/pg-admin/tickets', pgAdminTicketsRoutes);
 app.use('/api/tenant/tickets', tenantTicketsRoutes);
 app.use("/api/pg-admin/tenants/", tenantRegisterRoutes);
 app.use('/api/pg-admin/dashboard', pgAdminDashboardRoutes);
+app.use('/api/pg-admin/profile/', pgAdminProfileRoutes);
+
 
 
 // Public website settings (Navbar, Footer, Hero, SEO meta tags)
