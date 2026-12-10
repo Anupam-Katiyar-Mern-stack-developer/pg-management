@@ -17,7 +17,7 @@ import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
 import pgAdminTenantReducer from './slices/pgAdmin/pgAdminTenantSlice';
 import pgAdminDashboardReducer from './slices/pgAdmin/pgAdminDashboardSlice';
 import pgAdminProfileReducer from './slices/pgAdmin/pgAdminProfileSlice';
-
+import pgAdminInvoiceReducer from './slices/pgAdmin/pgAdminInvoiceSlice';
 
 
 import siteSettingsReducer from './slices/superAdmin/siteSettings.slice';
@@ -38,7 +38,7 @@ export const store = configureStore({
     adminTickets: adminTicketsReducer,
     adminSupport: adminSupportReducer,
     pgDetails: pgDetailsReducer,
-    pgAdminProfile: pgAdminProfileReducer,
+    
 
     manageAdmins: manageAdminsReducer,
     siteSettings: siteSettingsReducer,
@@ -52,6 +52,8 @@ export const store = configureStore({
     pgAdminProperties: pgAdminPropertiesReducer,
     pgAdminSupport: pgAdminSupportReducer,
     pgAdminTenant: pgAdminTenantReducer,
+    pgAdminInvoice: pgAdminInvoiceReducer,
+    pgAdminProfile: pgAdminProfileReducer,
   },
 });
 

@@ -9,11 +9,12 @@ import TenantsPage from '../pages/admin/TenantsPage';
 import TenantDetailsPage from '../pages/admin/TenantDetailsPage';
 import { VisitLeadsPage } from '../pages/admin/VisitLeadsPage';
 import { LeadDetailsPage } from '../pages/admin/LeadDetailsPage';
-import { AdminInvoicesPage } from '../pages/admin/AdminInvoicesPage';
+
 import { AdminTenantTicketsPage } from '../pages/admin/AdminTenantTicketsPage';
 import { AccountSettingsPage } from '../pages/shared/AccountSettingsPage';
 import { SuperAdminSupportPage } from '../pages/admin/SuperAdminSupportPage';
 import PgAdminProfilePage from '../pages/admin/PgAdminProfilePage';
+import PgAdminInvoicesPage from '../pages/admin/AdminInvoicesPage';
 
 export const adminRoutes: RouteObject[] = [
     {
@@ -30,7 +31,7 @@ export const adminRoutes: RouteObject[] = [
                     { path: 'tenants/:id', element: <TenantDetailsPage /> },
                     { path: 'leads', element: <VisitLeadsPage /> },
                     { path: 'leads/:id', element: <LeadDetailsPage /> },
-                    { path: 'invoices', element: <AdminInvoicesPage /> },
+                    { path: 'invoices', element: <PgAdminInvoicesPage /> },
                     { path: 'tickets', element: <AdminTenantTicketsPage /> },
                     { path: 'support', element: <SuperAdminSupportPage /> },
                     { path: 'profile-settings', element: <PgAdminProfilePage /> },
