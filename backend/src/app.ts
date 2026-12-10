@@ -6,12 +6,14 @@ import cookieParser from 'cookie-parser';
 
 import authRoutes from "./routes/auth/auth.routes";
 import superAdminRoutes from './routes/superAdmin/superAdmin.routes.js';
+import superAdminProfileRoutes from './routes/superAdmin/superAdminProfile.routes.js';
+
 import pgAdminRoutes from "./routes/pgAdmin/pgAdminProperties.routes";
 import pgAdminSupportRoutes from './routes/pgAdmin/pgAdminSupport.routes.js';
 import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import pgAdminDashboardRoutes from "./routes/pgAdmin/pgAdminDashboard.routes.js";
 import pgAdminProfileRoutes from "./routes/pgAdmin/pgAdminProfile.routes"
-import superAdminProfileRoutes from './routes/superAdmin/superAdminProfile.routes.js';
+import pgAdminInvoicesRoutes from "./routes/pgAdmin/pgAdminInvoices.routes";
 
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
@@ -49,6 +51,7 @@ app.use('/api/tenant/tickets', tenantTicketsRoutes);
 app.use("/api/pg-admin/tenants/", tenantRegisterRoutes);
 app.use('/api/pg-admin/dashboard', pgAdminDashboardRoutes);
 app.use('/api/pg-admin/profile/', pgAdminProfileRoutes);
+app.use('/api/pg-admin/invoices/', pgAdminInvoicesRoutes);
 
 
 
