@@ -8,6 +8,7 @@ import adminLeadsReducer from './slices/admin/adminLeadsSlice';
 import adminInvoicesReducer from './slices/admin/adminInvoicesSlice';
 import adminTicketsReducer from './slices/admin/adminTicketsSlice';
 
+import tenantDashboardReducer from './slices/tenant/tenantDashboardSlice';
 
 import adminSupportReducer from './slices/admin/adminSupportSlice';
 import pgDetailsReducer from './slices/pgDetailsSlice';
@@ -38,6 +39,8 @@ export const store = configureStore({
     adminTickets: adminTicketsReducer,
     adminSupport: adminSupportReducer,
     pgDetails: pgDetailsReducer,
+
+    tenantDashboard: tenantDashboardReducer,
     
 
     manageAdmins: manageAdminsReducer,

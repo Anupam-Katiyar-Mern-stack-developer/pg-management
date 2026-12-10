@@ -18,6 +18,7 @@ import pgAdminInvoicesRoutes from "./routes/pgAdmin/pgAdminInvoices.routes";
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
 import tenantRegisterRoutes from "./routes/pgAdmin/pgAdminTenants.routes";
+import tenantDashboardRoutes from "./routes/tenant/tenantDashboard.routes";
 
 const app = express();
 
@@ -58,6 +59,9 @@ app.use('/api/pg-admin/invoices/', pgAdminInvoicesRoutes);
 // Public website settings (Navbar, Footer, Hero, SEO meta tags)
 app.use('/api/site-settings', publicSiteSettingsRoutes);
 
+
+
+app.use('/api/tenant/dashboard', tenantDashboardRoutes);
 
 
 
