@@ -6,7 +6,7 @@ import { TenantLayout } from '../components/layout';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 import { useAuth } from '../context/AuthContext';
 import  TenantDashboardPage  from '../pages/tenant/TenantDashboardPage';
-import { TenantInvoicesPage } from '../pages/tenant/TenantInvoicesPage';
+import  TenantInvoicesPage  from '../pages/tenant/TenantInvoicesPage';
 import { TenantTicketsPage } from '../pages/tenant/TenantTicketsPage';
 
 const TenantLayoutWrapper: React.FC = () => {

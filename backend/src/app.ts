@@ -19,6 +19,8 @@ import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
 import tenantRegisterRoutes from "./routes/pgAdmin/pgAdminTenants.routes";
 import tenantDashboardRoutes from "./routes/tenant/tenantDashboard.routes";
+import tenantInvoicesRoutes from './routes/tenant/tenantInvoices.routes.js';
+
 
 const app = express();
 
@@ -62,7 +64,7 @@ app.use('/api/site-settings', publicSiteSettingsRoutes);
 
 
 app.use('/api/tenant/dashboard', tenantDashboardRoutes);
-
+app.use('/api/tenant/invoices', tenantInvoicesRoutes);
 
 
 export default app;
