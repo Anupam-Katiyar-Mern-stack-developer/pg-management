@@ -7,7 +7,7 @@ import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 import { useAuth } from '../context/AuthContext';
 import  TenantDashboardPage  from '../pages/tenant/TenantDashboardPage';
 import  TenantInvoicesPage  from '../pages/tenant/TenantInvoicesPage';
-import { TenantTicketsPage } from '../pages/tenant/TenantTicketsPage';
+import  TenantSupportPage from '../pages/tenant/TenantTicketsPage';
 
 const TenantLayoutWrapper: React.FC = () => {
     const { user } = useAuth();
@@ -31,7 +31,7 @@ export const tenantRoutes: RouteObject[] = [
                     { index: true, element: <Navigate to="/tenant/dashboard" replace /> },
                     { path: 'dashboard', element: <TenantDashboardPage /> },
                     { path: 'invoices', element: <TenantInvoicesPage /> },
-                    { path: 'tickets', element: <TenantTicketsPage /> },
+                    { path: 'tickets', element: <TenantSupportPage /> },
                 ],
             },
         ],

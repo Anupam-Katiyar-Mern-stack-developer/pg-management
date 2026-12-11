@@ -284,11 +284,10 @@ const TenantsPage: React.FC = () => {
                                         </td>
                                         <td className="p-3">
                                             <span
-                                                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                    tenant.status === 'ACTIVE'
+                                                className={`px-2 py-1 rounded-full text-xs font-medium ${tenant.status === 'ACTIVE'
                                                         ? 'bg-green-100 text-green-700'
                                                         : 'bg-red-100 text-red-700'
-                                                }`}
+                                                    }`}
                                             >
                                                 {tenant.status}
                                             </span>
@@ -311,17 +310,16 @@ const TenantsPage: React.FC = () => {
                                                         tenant.name
                                                     )
                                                 }
-                                                className={`hover:underline font-medium disabled:opacity-50 ${
-                                                    tenant.isBlocked
+                                                className={`hover:underline font-medium disabled:opacity-50 ${tenant.isBlocked
                                                         ? 'text-emerald-600'
                                                         : 'text-amber-600'
-                                                }`}
+                                                    }`}
                                             >
                                                 {isBusy
                                                     ? '...'
                                                     : tenant.isBlocked
-                                                    ? 'Unblock'
-                                                    : 'Block'}
+                                                        ? 'Unblock'
+                                                        : 'Block'}
                                             </button>
                                             <button
                                                 disabled={isBusy}
@@ -449,8 +447,8 @@ const TenantsPage: React.FC = () => {
                                             {!formData.propertyId
                                                 ? 'Select PG first'
                                                 : availableRooms.length === 0
-                                                ? 'No beds available'
-                                                : '-- Select Room --'}
+                                                    ? 'No beds available'
+                                                    : '-- Select Room --'}
                                         </option>
                                         {availableRooms.map((room) => (
                                             <option key={room.id} value={room.id}>
