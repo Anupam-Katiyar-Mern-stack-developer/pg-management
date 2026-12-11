@@ -18,14 +18,14 @@ import {
     type SelectOption,
 } from '../../components/common';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-    fetchAdminTicketsThunk,
-    updateTicketStatus,
-} from '../../store/slices/admin/adminTicketsSlice';
-import type {
-    AdminTenantTicketItem,
-    TicketStatus,
-} from '../../services/admin/adminTickets.service';
+// import {
+//     fetchAdminTicketsThunk,
+//     updateTicketStatus,
+// } from '../../store/slices/admin/adminTicketsSlice';
+// import type {
+//     AdminTenantTicketItem,
+//     TicketStatus,
+// } from '../../services/admin/adminTickets.service';
 
 const STATUS_FILTER_OPTIONS: SelectOption[] = [
     { label: 'All Tickets', value: 'ALL' },

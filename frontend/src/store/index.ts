@@ -1,19 +1,17 @@
 // src/store/index.ts
 import { configureStore } from '@reduxjs/toolkit';
 import homeReducer from './slices/home.slice';
-
-
-
+import pgDetailsReducer from './slices/pgDetailsSlice';
 
 import tenantDashboardReducer from './slices/tenant/tenantDashboardSlice';
 import tenantInvoiceReducer from './slices/tenant/tenantInvoiceSlice';
 import tenantSupportReducer from './slices/tenant/tenantSupportSlice';
 
 
-import pgDetailsReducer from './slices/pgDetailsSlice';
+
+import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
 import pgAdminPropertiesReducer from './slices/pgAdmin/properties.slice';
 import pgAdminSupportReducer from './slices/pgAdmin/support.slice';
-import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
 import pgAdminTenantReducer from './slices/pgAdmin/pgAdminTenantSlice';
 import pgAdminDashboardReducer from './slices/pgAdmin/pgAdminDashboardSlice';
 import pgAdminProfileReducer from './slices/pgAdmin/pgAdminProfileSlice';
@@ -30,9 +28,6 @@ import superAdminProfileReducer from './slices/superAdmin/superAdminProfileSlice
 export const store = configureStore({
   reducer: {
     home: homeReducer,
- 
-   
-   
     pgDetails: pgDetailsReducer,
 
     tenantDashboard: tenantDashboardReducer,

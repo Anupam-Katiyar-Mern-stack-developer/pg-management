@@ -31,7 +31,7 @@ export const adminRoutes: RouteObject[] = [
                     { path: 'tenants/:id', element: <TenantDetailsPage /> },
                     // { path: 'leads', element: <VisitLeadsPage /> },
                     // { path: 'leads/:id', element: <LeadDetailsPage /> },
-                    // { path: 'invoices', element: <PgAdminInvoicesPage /> },
+                    { path: 'invoices', element: <PgAdminInvoicesPage /> },
                     { path: 'tickets', element: <AdminTenantTicketsPage /> },
                     { path: 'support', element: <SuperAdminSupportPage /> },
                     { path: 'profile-settings', element: <PgAdminProfilePage /> },
