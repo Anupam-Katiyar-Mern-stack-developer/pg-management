@@ -140,3 +140,48 @@ export const sendTenantWelcomeEmail = async (
         html,
     });
 };
+
+
+
+// ... aapka baaki code (createTransporter, etc.) ...
+
+export const sendPasswordResetOtpEmail = async (
+  toEmail: string,
+  userName: string,
+  loginId: string,
+  otp: string
+): Promise<void> => {
+  const transporter = createTransporter();
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
+      <h2 style="color: #0f172a; margin-bottom: 8px;">Password Reset Request</h2>
+      <p style="color: #475569; font-size: 14px;">Hi <strong>${userName}</strong> (${loginId}),</p>
+      <p style="color: #475569; font-size: 14px;">
+        Apna password reset karne ke liye neeche diya gaya 6-digit OTP use karein. Ye OTP <strong>10 minutes</strong> tak valid hai:
+      </p>
+      <div style="margin: 24px 0; padding: 16px; background: #eef2ff; border-radius: 12px; text-align: center;">
+        <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #4338ca;">
+          ${otp}
+        </span>
+      </div>
+      <p style="color: #94a3b8; font-size: 12px;">
+        Agar aapne ye request nahi ki hai toh is email ko ignore karein.
+      </p>
+    </div>
+  `;
+
+  if (!transporter) {
+    console.log(
+      `📧 [DEV MAIL PREVIEW] Password Reset OTP to ${toEmail} (${loginId}) -> OTP: ${otp}`
+    );
+    return;
+  }
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"StayFlow Support" <${process.env.SMTP_USER}>`,
+    to: toEmail,
+    subject: "Password Reset OTP - StayFlow",
+    html,
+  });
+};

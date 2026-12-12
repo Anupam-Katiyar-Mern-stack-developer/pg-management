@@ -6,7 +6,7 @@ import { SearchPage } from '../pages/public/SearchPage';
 import { PGDetailsPage } from '../pages/public/PGDetailsPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
-
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 export const publicRoutes: RouteObject[] = [
   {
     path: '/',
@@ -21,4 +21,6 @@ export const publicRoutes: RouteObject[] = [
   // Auth pages (bina Navbar/Footer ke clean full-screen)
   { path: '/login', element: <LoginPage/> },
   { path: '/register', element: <RegisterPage/> },
+  { path: '/forgot-password', element: <ForgotPasswordPage/> },
+  
 ];

@@ -25,6 +25,9 @@ import superAdminSupportReducer from './slices/superAdmin/support.slice';
 import superAdminDashboardReducer from './slices/superAdmin/superAdminDashboardSlice';
 import superAdminProfileReducer from './slices/superAdmin/superAdminProfileSlice';
 
+
+import forgotPasswordReducer from './slices/auth/forgotPasswordSlice';
+
 export const store = configureStore({
   reducer: {
     home: homeReducer,
@@ -49,6 +52,8 @@ export const store = configureStore({
     pgAdminTenant: pgAdminTenantReducer,
     pgAdminInvoice: pgAdminInvoiceReducer,
     pgAdminProfile: pgAdminProfileReducer,
+
+    forgotPassword: forgotPasswordReducer,
   },
 });
 

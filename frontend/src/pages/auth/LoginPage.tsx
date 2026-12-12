@@ -110,29 +110,41 @@ export const LoginPage: React.FC = () => {
                         onChange={(e) => setEmail(e.target.value)}
                         disabled={loading}
                     />
-                    <div className="relative">
-                        <Input
-                            label="Password"
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder="••••••••"
-                            leftIcon={<Lock className="w-4 h-4" />}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            error={error}
-                            disabled={loading}
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowPassword((prev) => !prev)}
-                            className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
-                            aria-label="Toggle password visibility"
-                        >
-                            {showPassword ? (
-                                <EyeOff className="w-4 h-4" />
-                            ) : (
-                                <Eye className="w-4 h-4" />
-                            )}
-                        </button>
+
+                    <div className="space-y-1.5">
+                        <div className="relative">
+                            <Input
+                                label="Password"
+                                type={showPassword ? 'text' : 'password'}
+                                placeholder="••••••••"
+                                leftIcon={<Lock className="w-4 h-4" />}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                error={error}
+                                disabled={loading}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                                aria-label="Toggle password visibility"
+                            >
+                                {showPassword ? (
+                                    <EyeOff className="w-4 h-4" />
+                                ) : (
+                                    <Eye className="w-4 h-4" />
+                                )}
+                            </button>
+                        </div>
+
+                        <div className="flex justify-end">
+                            <Link
+                                to="/forgot-password"
+                                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                            >
+                                Forgot Password?
+                            </Link>
+                        </div>
                     </div>
 
                     <Button
