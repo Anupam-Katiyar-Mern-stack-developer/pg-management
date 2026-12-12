@@ -21,7 +21,7 @@ export const loginService = async (payload: LoginBody, userAgent?: string) => {
     if (!user) throw { statusCode: 401, message: 'Invalid email or password.' };
 
     const isMatch = await bcrypt.compare(payload.password, user.password_hash);
-    if (isMatch) throw { statusCode: 401, message: 'Invalid email or password.' };
+    if (!isMatch) throw { statusCode: 401, message: 'Invalid email or password.' };
 
     // Approval & Suspension Status Checks
     if (user.approval_status === 'PENDING') {

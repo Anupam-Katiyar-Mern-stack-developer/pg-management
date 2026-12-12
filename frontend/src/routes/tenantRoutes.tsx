@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import  TenantDashboardPage  from '../pages/tenant/TenantDashboardPage';
 import  TenantInvoicesPage  from '../pages/tenant/TenantInvoicesPage';
 import  TenantSupportPage from '../pages/tenant/TenantTicketsPage';
+import TenantProfilePage from '../pages/tenant/TenantProfilePage';
 
 const TenantLayoutWrapper: React.FC = () => {
     const { user } = useAuth();
@@ -32,6 +33,7 @@ export const tenantRoutes: RouteObject[] = [
                     { path: 'dashboard', element: <TenantDashboardPage /> },
                     { path: 'invoices', element: <TenantInvoicesPage /> },
                     { path: 'tickets', element: <TenantSupportPage /> },
+                    { path: 'profile', element: <TenantProfilePage /> },
                 ],
             },
         ],
