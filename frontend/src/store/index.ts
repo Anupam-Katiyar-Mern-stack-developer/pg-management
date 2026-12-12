@@ -6,7 +6,7 @@ import pgDetailsReducer from './slices/pgDetailsSlice';
 import tenantDashboardReducer from './slices/tenant/tenantDashboardSlice';
 import tenantInvoiceReducer from './slices/tenant/tenantInvoiceSlice';
 import tenantSupportReducer from './slices/tenant/tenantSupportSlice';
-
+import tenantProfileReducer from './slices/tenant/tenantProfileSlice';
 
 
 import manageAdminsReducer from './slices/superAdmin/manageAdmins.slice';
@@ -33,7 +33,7 @@ export const store = configureStore({
     tenantDashboard: tenantDashboardReducer,
     tenantInvoice: tenantInvoiceReducer,
     tenantSupport: tenantSupportReducer,
-    
+    tenantProfile: tenantProfileReducer,
 
     manageAdmins: manageAdminsReducer,
     siteSettings: siteSettingsReducer,
