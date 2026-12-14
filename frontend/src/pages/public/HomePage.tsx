@@ -11,9 +11,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Badge, Button, Card } from '../../components/common';
-import { PGCard, SearchBar, SEO } from '../../components/shared';
+import { SearchBar, SEO } from '../../components/shared';
+// import { PublicHostelsSection } from '../../components/home/PublicHostelsSection';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { fetchHomeDataThunk } from '../../store/slices/home.slice';
+// import { fetchHomeDataThunk } from '../../store/slices/home.slice';
 import { useSiteSettings } from '../../context/SiteSettingsContext';
 
 const WHY_CHOOSE_US = [
@@ -39,7 +40,7 @@ export const HomePage: React.FC = () => {
   const dispatch = useAppDispatch();
   const { settings } = useSiteSettings();
 
-  const { featuredPgs, popularCities, stats, loading } = useAppSelector(
+  const { popularCities, stats, loading } = useAppSelector(
     (state) => state.home
   );
 
@@ -57,10 +58,10 @@ export const HomePage: React.FC = () => {
   const allowAdminRegistration = settings?.platform?.allowAdminRegistration ?? true;
 
   useEffect(() => {
-    if (featuredPgs.length === 0) {
+    if (popularCities.length === 0 && !stats) {
       dispatch(fetchHomeDataThunk());
     }
-  }, [dispatch, featuredPgs.length]);
+  }, [dispatch, popularCities.length, stats]);
 
   const handleSearch = (query: string) => {
     const trimmed = query.trim();
@@ -161,7 +162,7 @@ export const HomePage: React.FC = () => {
                     onClick={() =>
                       navigate(`/search?city=${encodeURIComponent(city)}`)
                     }
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
                       hasBanner
                         ? 'bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white/25'
                         : 'bg-white border border-slate-200/90 text-slate-700 hover:border-indigo-300 hover:text-indigo-600'
@@ -209,6 +210,11 @@ export const HomePage: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Live Vacant Hostels & PGs Section (Sirf khali rooms wale hostels show honge) */}
+      <div className="!mt-0">
+        <PublicHostelsSection />
+      </div>
 
       {/* Popular Cities */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -275,44 +281,6 @@ export const HomePage: React.FC = () => {
                 </div>
                 <ArrowRight className="w-4 h-4 text-slate-400" />
               </Card>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Featured PGs */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">Featured PGs</h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Top-rated stays with immediate bed availability
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/search')}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            Explore all
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((n) => (
-              <Card key={n} padding="md" className="h-80 animate-pulse bg-slate-100" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredPgs.map((pg) => (
-              <PGCard
-                key={pg.id}
-                pg={pg}
-                onSelect={(id) => navigate(`/pg/${id}`)}
-              />
             ))}
           </div>
         )}
