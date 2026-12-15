@@ -3,6 +3,8 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import pgDetailsReducer from './slices/public/pgDetailsSlice';
 import homeSlice from './slices/public/home.slice';
+import searchReducer from './slices/public/search.slice';
+
 
 import tenantDashboardReducer from './slices/tenant/tenantDashboardSlice';
 import tenantInvoiceReducer from './slices/tenant/tenantInvoiceSlice';
@@ -34,6 +36,7 @@ export const store = configureStore({
   reducer: {
     home:homeSlice,
     pgDetails: pgDetailsReducer,
+    search: searchReducer,
     
     tenantDashboard: tenantDashboardReducer,
     tenantInvoice: tenantInvoiceReducer,
