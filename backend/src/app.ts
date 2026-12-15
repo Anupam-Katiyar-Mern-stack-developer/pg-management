@@ -25,6 +25,7 @@ import tenantProfileRoutes from './routes/tenant/tenantProfile.routes.js';
 
 import forgotPasswordRoutes from './routes/auth/forgotPassword.routes.js';
 import publicPgRoutes from './routes/public/publicPg.routes.js';
+import publicSearchRoutes from './routes/public/publicSearch.routes.js';
 
 const app = express();
 
@@ -66,6 +67,8 @@ app.use('/api/pg-admin/invoices/', pgAdminInvoicesRoutes);
 app.use('/api/site-settings', publicSiteSettingsRoutes);
 app.use('/api/auth/forgot-password', forgotPasswordRoutes);
 app.use('/api/public/hostels', publicPgRoutes);
+app.use('/api/public/search', publicSearchRoutes);
+
 
 app.use('/api/tenant/dashboard', tenantDashboardRoutes);
 app.use('/api/tenant/invoices', tenantInvoicesRoutes);
