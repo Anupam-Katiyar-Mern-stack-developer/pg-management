@@ -2,6 +2,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 
 import pgDetailsReducer from './slices/public/pgDetailsSlice';
+import homeSlice from './slices/public/home.slice';
 
 import tenantDashboardReducer from './slices/tenant/tenantDashboardSlice';
 import tenantInvoiceReducer from './slices/tenant/tenantInvoiceSlice';
@@ -27,13 +28,13 @@ import superAdminProfileReducer from './slices/superAdmin/superAdminProfileSlice
 
 
 import forgotPasswordReducer from './slices/auth/forgotPasswordSlice';
-import publicPgReducer from './slices/public/publicPgSlice';
+import publicPgReducer from './slices/public/home.slice';
 
 export const store = configureStore({
   reducer: {
-    
+    home:homeSlice,
     pgDetails: pgDetailsReducer,
-
+    
     tenantDashboard: tenantDashboardReducer,
     tenantInvoice: tenantInvoiceReducer,
     tenantSupport: tenantSupportReducer,
