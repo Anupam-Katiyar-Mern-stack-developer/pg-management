@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card } from '../../components/common';
 import { SearchBar, SEO } from '../../components/shared';
-// import { PublicHostelsSection } from '../../components/home/PublicHostelsSection';
+import { PublicHostelsSection } from '../../components/home/PublicHostelsSection';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-// import { fetchHomeDataThunk } from '../../store/slices/home.slice';
+import { fetchHomeDataThunk } from '../../store/slices/public/home.slice';
 import { useSiteSettings } from '../../context/SiteSettingsContext';
 
 const WHY_CHOOSE_US = [
@@ -58,10 +58,10 @@ export const HomePage: React.FC = () => {
   const allowAdminRegistration = settings?.platform?.allowAdminRegistration ?? true;
 
   useEffect(() => {
-    if (popularCities.length === 0 && !stats) {
+    if (popularCities.length === 0 && !stats && !loading) {
       dispatch(fetchHomeDataThunk());
     }
-  }, [dispatch, popularCities.length, stats]);
+  }, [dispatch, popularCities.length, stats, loading]);
 
   const handleSearch = (query: string) => {
     const trimmed = query.trim();
@@ -98,7 +98,6 @@ export const HomePage: React.FC = () => {
               alt={`${brandName} hero banner`}
               className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
             />
-            {/* Balanced dark scrim: photo clearly visible + crisp white text contrast */}
             <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-900/55 to-slate-950/80 pointer-events-none" />
           </>
         )}
@@ -211,7 +210,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Live Vacant Hostels & PGs Section (Sirf khali rooms wale hostels show honge) */}
+      {/* Live Vacant Hostels & PGs Section */}
       <div className="!mt-0">
         <PublicHostelsSection />
       </div>
@@ -266,7 +265,6 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
         ) : (
-          /* Fallback: Super Admin ki configured featuredCities agar popularCities empty ho */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {featuredCities.map((cityName) => (
               <Card
@@ -304,7 +302,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* PG Owner CTA Banner (Controlled by allowAdminRegistration) */}
+      {/* PG Owner CTA Banner */}
       {allowAdminRegistration && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Card

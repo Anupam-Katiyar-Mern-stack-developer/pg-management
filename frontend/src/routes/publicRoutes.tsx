@@ -1,8 +1,8 @@
 // src/routes/publicRoutes.tsx
 import type { RouteObject } from 'react-router-dom';
 import { PublicLayout } from '../components/layout';
-// import { HomePage } from '../pages/public/HomePage';
-// import { SearchPage } from '../pages/public/SearchPage';
+import { HomePage } from '../pages/public/HomePage';
+import { SearchPage } from '../pages/public/SearchPage';
 import { PGDetailsPage } from '../pages/public/PGDetailsPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
@@ -12,8 +12,8 @@ export const publicRoutes: RouteObject[] = [
     path: '/',
     element: <PublicLayout />,
     children: [
-      // { index: true, element: <HomePage /> },
-      // { path: 'search', element: <SearchPage /> },
+      { index: true, element: <HomePage /> },
+      { path: 'search', element: <SearchPage /> },
       { path: 'pg/:id', element: <PGDetailsPage /> },
       
     ],
