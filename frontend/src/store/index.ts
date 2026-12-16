@@ -19,7 +19,7 @@ import pgAdminTenantReducer from './slices/pgAdmin/pgAdminTenantSlice';
 import pgAdminDashboardReducer from './slices/pgAdmin/pgAdminDashboardSlice';
 import pgAdminProfileReducer from './slices/pgAdmin/pgAdminProfileSlice';
 import pgAdminInvoiceReducer from './slices/pgAdmin/pgAdminInvoiceSlice';
-
+import pgAdminLeadsReducer from './slices/pgAdmin/pgAdminLeads.slice';
 
 import siteSettingsReducer from './slices/superAdmin/siteSettings.slice';
 import superAdminTenantsReducer from './slices/superAdmin/tenants.slice';
@@ -57,6 +57,7 @@ export const store = configureStore({
     pgAdminTenant: pgAdminTenantReducer,
     pgAdminInvoice: pgAdminInvoiceReducer,
     pgAdminProfile: pgAdminProfileReducer,
+    adminLeads: pgAdminLeadsReducer,
 
     forgotPassword: forgotPasswordReducer,
     publicPg: publicPgReducer,

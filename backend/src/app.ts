@@ -14,6 +14,7 @@ import pgAdminTicketsRoutes from './routes/pgAdmin/pgAdminTickets.routes.js';
 import pgAdminDashboardRoutes from "./routes/pgAdmin/pgAdminDashboard.routes.js";
 import pgAdminProfileRoutes from "./routes/pgAdmin/pgAdminProfile.routes"
 import pgAdminInvoicesRoutes from "./routes/pgAdmin/pgAdminInvoices.routes";
+import adminLeadsRoutes from './routes/pgAdmin/adminLeads.routes.js';
 
 import tenantTicketsRoutes from './routes/tenant/tenantTickets.routes.js';
 import publicSiteSettingsRoutes from './routes/public/publicSiteSettings.routes.js';
@@ -60,7 +61,7 @@ app.use("/api/pg-admin/tenants/", tenantRegisterRoutes);
 app.use('/api/pg-admin/dashboard', pgAdminDashboardRoutes);
 app.use('/api/pg-admin/profile/', pgAdminProfileRoutes);
 app.use('/api/pg-admin/invoices/', pgAdminInvoicesRoutes);
-
+app.use('/api/pg-admin/leads', adminLeadsRoutes);
 
 
 // Public website settings (Navbar, Footer, Hero, SEO meta tags)
